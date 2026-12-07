@@ -1,0 +1,282 @@
+// Full interaction test suite for the pet-shop dashboard
+const {chromium}=require('playwright');
+const U=''+'file://'+require('path').join(__dirname,'..','index.html')+'';
+const SHOT=require('path').join(__dirname,'out')+'/';require('fs').mkdirSync(SHOT,{recursive:true});
+const results=[];let cur='';
+const ok=(c,msg)=>{results.push({t:cur,ok:!!c,msg});if(!c)console.log('  ✗',cur,'—',msg)};
+const eq=(a,b,msg)=>ok(a===b,`${msg} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+const near=(a,b,msg)=>ok(Math.abs(a-b)<0.01,`${msg} (got ${a}, want ${b})`);
+
+const FAKE_DB=`(()=>{const store={},subs=[];window.__store=store;window.__fail=false;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const snapCol=s=>{let docs=Object.keys(store).filter(k=>k.startsWith(s.path+'/')&&!k.slice(s.path.length+1).includes('/')).map(k=>({id:k.split('/').pop(),exists:true,data:()=>store[k],metadata:{fromCache:false,hasPendingWrites:false}}));
+  if(s.order){const[f,d]=s.order;docs.sort((a,b)=>(a.data()[f]-b.data()[f])*(d==='desc'?-1:1))}if(s.lim)docs=docs.slice(0,s.lim);
+  return{docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}}};
+const snapDoc=s=>({id:s.path.split('/').pop(),exists:s.path in store,data:()=>store[s.path],metadata:{fromCache:false,hasPendingWrites:false}});
+const notify=()=>setTimeout(()=>subs.forEach(s=>s.cb(s.kind==='col'?snapCol(s):snapDoc(s))),5);
+window.__remoteSet=(p,d)=>{store[p]=clone(d);notify()};
+const docRef=path=>({id:path.split('/').pop(),path,
+  set:d=>window.__fail?Promise.reject({code:'unavailable'}):(store[path]=clone(d),notify(),Promise.resolve()),
+  delete:()=>window.__fail?Promise.reject({code:'unavailable'}):(delete store[path],notify(),Promise.resolve()),
+  get:async()=>snapDoc({path}),
+  onSnapshot:(cb,err)=>{const s={kind:'doc',path,cb};subs.push(s);setTimeout(()=>cb(snapDoc(s)),5);return()=>{}}});
+const q=(path,order,lim)=>({path,orderBy:(f,d)=>q(path,[f,d||'asc'],lim),limit:n=>q(path,order,n),doc:id=>docRef(path+'/'+id),
+  onSnapshot:(cb,err)=>{const s={kind:'col',path,order,lim,cb};subs.push(s);setTimeout(()=>cb(snapCol(s)),5);return()=>{}}});
+const db={collection:p=>q(p),doc:p=>docRef(p)};
+window.claude={use:async n=>n==='db'?db:null};})();`;
+
+(async()=>{
+const b=await chromium.launch();
+async function open(opts={}){
+  const ctx=await b.newContext({viewport:opts.vp||{width:1280,height:900},colorScheme:opts.dark?'dark':'light'});
+  await ctx.grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});
+  const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_FAILED'))p.errs.push(m.text())});
+  await p.route('**/fonts.*/**',r=>r.abort());
+  if(opts.db)await p.addInitScript(FAKE_DB);
+  await p.goto(U+(opts.hash||'#home'));await p.waitForTimeout(250);return p;
+}
+const go=async(p,h)=>{await p.evaluate(h=>location.hash=h,h);await p.waitForTimeout(120)};
+const txt=async(p,s)=>(await p.textContent(s)||'').trim();
+const S=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('omd-v1')||'{}'));
+const yes=async p=>{await p.waitForSelector('#cd[open]');await p.click('#cdYes');await p.waitForTimeout(150)};
+const no=async p=>{await p.waitForSelector('#cd[open]');await p.click('#cdNo');await p.waitForTimeout(100)};
+const toastTxt=p=>txt(p,'#toast');
+
+// ================= LOCAL MODE =================
+let p=await open();
+cur='1 load & navigation';
+eq(await txt(p,'#status'),'محفوظ على هذا الجهاز','local mode status');
+ok((await txt(p,'h1')).includes('لا مبيعات اليوم'),'empty home title');
+ok(await p.isVisible('#rtform'),'rate banner shown when no rate');
+eq(await txt(p,'#rateP'),'أدخل سعر الصرف','header rate prompt');
+for(const v of['sell','stock','expenses','count','partners','prefs','home']){await p.click(`nav a[data-v=${v}]`);await p.waitForTimeout(80);
+  ok(await p.$eval(`nav a[data-v=${v}]`,a=>a.classList.contains('on')),`tab ${v} active`);ok((await txt(p,'#view h1')).length>0,`tab ${v} renders`)}
+await go(p,'#nonsense');ok(await p.$eval('nav a[data-v=home]',a=>a.classList.contains('on')),'unknown hash -> home');
+await go(p,'#sell');ok((await txt(p,'#tiles')).includes('لا أصناف بعد'),'empty sell state');
+
+cur='2 seed inventory';
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(200);
+eq(await p.$$eval('#view tbody tr',r=>r.length),30,'30 items seeded');
+eq(Object.keys((await S(p)).products).length,30,'30 items persisted');
+await go(p,'#home');ok((await txt(p,'.alert')).includes('30 صنف بدون سعر بيع'),'missing price alert');
+ok((await txt(p,'#view')).includes('لم يُعمل أي جرد بعد'),'weekly count reminder');
+await go(p,'#stock');ok(!(await p.$('#seed')),'seed button hidden once stocked');
+
+cur='3 exchange rate';
+await go(p,'#stock');eq(await p.$eval('[data-edit=p02]',()=>1),1,'');
+await p.click('[data-edit=p02]');await p.selectOption('#pform [name=pc]','$');await p.fill('#pform [name=price]','1');await p.click('#pform button.pri');await p.waitForTimeout(100);
+ok((await txt(p,'#view tr:has([data-edit=p02])')).includes('أدخل سعر الصرف'),'$ price without rate flagged, not shown as pounds');
+await go(p,'#expenses');await p.fill('#eform [name=amt]','5');await p.selectOption('#eform [name=ac]','$');await p.click('#eform button.pri');await p.waitForTimeout(100);
+eq(await toastTxt(p),'أدخل سعر الصرف أولاً','$ expense blocked without rate');eq(Object.keys((await S(p)).expenses||{}).length,0,'no expense saved');
+await go(p,'#home');await p.fill('#rtform [name=r]','0');await p.click('#rtform button');await p.waitForTimeout(100);
+eq(await toastTxt(p),'أدخل سعراً صحيحاً','zero rate rejected');
+await p.fill('#rtform [name=r]','10000');await p.click('#rtform button');await p.waitForTimeout(100);
+eq(await txt(p,'#rateP'),'1$ = 10,000 ل.س','rate set from banner');ok(!(await p.$('#rtform')),'banner gone after today rate');
+await p.click('#rateP');await p.waitForSelector('#xd[open]');await p.click('#xdCancel');ok(!(await p.$('#xd[open]')),'rate dialog cancel');
+await p.click('#rateP');await p.fill('#xform [name=r]','12000');await p.click('#xform button.pri');await p.waitForTimeout(100);
+eq(await txt(p,'#rateP'),'1$ = 12,000 ل.س','rate changed from header');
+const st3=await S(p);eq(st3.settings.rate,12000,'rate persisted');eq(Object.keys(st3.settings.rates).length,1,'one history entry per day');
+await go(p,'#prefs');ok((await txt(p,'#view')).includes('12,000 ل.س'),'rate history listed');
+
+cur='4 products: edit, add, service, currency, xss';
+await go(p,'#stock');
+await p.click('[data-edit=p01]');eq(await p.inputValue('#pform [name=n]'),'عطر','dialog loads name');
+await p.fill('#pform [name=cost]','7000');await p.fill('#pform [name=price]','10000');await p.click('#pform button.pri');await p.waitForTimeout(100);
+await p.click('[data-edit=p02]');eq(await p.inputValue('#pform [name=pc]'),'$','dialog keeps $ currency');
+await p.fill('#pform [name=cost]','0.5');await p.click('#pform button.pri');await p.waitForTimeout(100);
+let row=await txt(p,'#view tr:has([data-edit=p01])');ok(row.includes('30%'),'margin 30% for عطر');
+row=await txt(p,'#view tr:has([data-edit=p02])');ok(row.includes('12,000 ل.س')&&row.includes('50%'),'$1 shows as 12,000 ل.س, margin 50%');
+await p.click('#newP');ok(await p.isHidden('#pdDel'),'no delete on new item');await p.click('#pdCancel');
+await p.click('#newP');await p.fill('#pform [name=n]','');await p.click('#pform button.pri');ok(await p.$('#pd[open]'),'empty name not saved');await p.click('#pdCancel');
+await p.click('#newP');await p.fill('#pform [name=n]','حمام قطط');await p.selectOption('#pform [name=cat]','خدمات');await p.fill('#pform [name=price]','50000');await p.check('#pform [name=svc]');await p.click('#pform button.pri');await p.waitForTimeout(100);
+row=await txt(p,"#view tr:has-text(\"حمام قطط\")");ok(row.includes('—'),'service has no qty');
+ok(!(await p.$('#view tr:has-text("حمام قطط") [data-recv]')),'service has no receive button');
+await p.click('#newP');await p.fill('#pform [name=n]','<img src=x onerror="window.__x=1">');await p.click('#pform button.pri');await p.waitForTimeout(150);
+ok(!(await p.evaluate(()=>window.__x)),'html in item name not executed');ok((await txt(p,'#view')).includes('<img src=x'),'html shown as text');
+const xid=Object.entries((await S(p)).products).find(([,v])=>v.n.startsWith('<img'))[0];
+await p.click(`[data-edit="${xid}"]`);await p.click('#pdDel');await no(p);ok(!!(await S(p)).products[xid],'delete cancelled keeps item');
+await p.click(`[data-edit="${xid}"]`);await p.click('#pdDel');await yes(p);ok(!(await S(p)).products[xid],'item deleted');
+await p.fill('#sq','مقص');await p.waitForTimeout(80);eq(await p.$$eval('#view tbody tr',r=>r.length),4,'stock search (3 scissors + comb set)');eq(await p.evaluate(()=>document.activeElement.id),'sq','search keeps focus');
+await p.fill('#sq','');await p.waitForTimeout(80);
+
+cur='5 receive stock';
+await p.click('[data-recv=p01]');await p.fill('#rform [name=q]','5');await p.fill('#rform [name=c]','9000');await p.click('#rform button.pri');await p.waitForTimeout(100);
+let pr=(await S(p)).products.p01;eq(pr.qty,10,'qty 5+5');eq(pr.cost,8000,'weighted avg cost 8000');
+await p.click('[data-recv=p02]');eq(await p.inputValue('#rform [name=rc]'),'$','receive defaults to item currency');
+await p.fill('#rform [name=q]','5');await p.fill('#rform [name=c]','0.6');await p.click('#rform button.pri');await p.waitForTimeout(100);
+pr=(await S(p)).products.p02;eq(pr.qty,10,'p02 qty');near(pr.cost,0.55,'p02 avg $0.55');
+await p.click('[data-recv=p03]');await p.fill('#rform [name=q]','0');await p.click('#rform button.pri');ok(await p.$('#rd[open]'),'zero qty rejected');await p.click('#rdCancel');
+
+cur='6 quick sale';
+await go(p,'#sell');
+await p.click('[data-cat="عناية"]');eq(await p.$$eval('#tiles .tile',t=>t.length),3,'category filter');
+await p.click('[data-cat="الكل"]');await p.fill('#q','بودرة');await p.waitForTimeout(60);eq(await p.$$eval('#tiles .tile',t=>t.length),1,'search filter');
+await p.fill('#q','zzz');await p.waitForTimeout(60);ok((await txt(p,'#tiles')).includes('لا نتائج'),'no results state');await p.fill('#q','');await p.waitForTimeout(60);
+ok(await p.isDisabled('#checkout'),'checkout disabled when empty');
+await p.click('[data-add=p01]');await p.click('[data-add=p01]');await p.click('[data-inc=p01]');await p.click('[data-dec=p01]');
+eq(await p.$eval('.cl .qty .num',e=>e.textContent),'2','inc/dec qty = 2');
+eq(await p.inputValue('[data-price=p01]'),'10000','price prefilled');
+await p.fill('#disc','1000');await p.press('#disc','Tab');await p.click('[data-pay="تحويل"]');
+ok((await txt(p,'.total')).includes('19,000 ل.س'),'total 19,000');
+await p.click('#checkout');await p.waitForTimeout(200);
+let st=await S(p);let sales=Object.values(st.sales);eq(sales.length,1,'sale saved');eq(sales[0].total,19000,'sale total');eq(sales[0].profit,3000,'profit 19000-2*8000');eq(sales[0].pay,'تحويل','pay method');eq(sales[0].r,12000,'rate stamped');
+eq(st.products.p01.qty,8,'stock decreased to 8');ok((await toastTxt(p)).includes('19,000'),'sale toast');
+eq(await p.$$eval('.cart .row',r=>r.length),1,'recent sales list');
+// stock cap
+for(let i=0;i<3;i++){const t=await p.$('[data-add=p13]');if(await t.isEnabled())await t.click()}
+eq(await p.$eval('.cl .qty .num',e=>e.textContent),'2','cannot exceed stock 2');ok(await p.isDisabled('[data-add=p13]'),'tile disabled at stock limit');
+await p.click('[data-inc=p13]');eq(await p.$eval('.cl .qty .num',e=>e.textContent),'2','+ blocked at stock');
+await p.click('[data-dec=p13]');await p.click('[data-dec=p13]');ok(!(await p.$('.cl')),'dec to zero removes line');
+// zero price confirm
+await p.click('[data-add=p03]');await p.click('#checkout');await no(p);ok(await p.$('.cl'),'zero-price sale cancelled keeps cart');
+await p.click('#clear');ok(!(await p.$('.cl')),'clear empties cart');
+// $-priced item follows rate
+await p.click('[data-add=p02]');eq(await p.inputValue('[data-price=p02]'),'12000','$1 item at 12,000');await p.click('#clear');
+// service sale
+await p.click('[data-cat="خدمات"]');await p.click('#tiles .tile');await p.click('[data-cat="الكل"]');await p.click('#checkout');await p.waitForTimeout(200);
+st=await S(p);eq(Object.keys(st.sales).length,2,'service sale saved');
+const svc=Object.entries(st.products).find(([,v])=>v.svc);eq(svc[1].qty,0,'service qty unchanged');
+
+cur='7 undo sale';
+let sid=Object.entries(st.sales).find(([,v])=>v.total===50000)[0];
+await p.click(`[data-undo="${sid}"]`);await no(p);eq(Object.keys((await S(p)).sales).length,2,'undo cancel keeps sale');
+await p.click(`[data-undo="${sid}"]`);await p.keyboard.press('Escape');await p.waitForTimeout(100);ok(!(await p.$('#cd[open]')),'Escape closes confirm');
+await p.click(`[data-undo="${sid}"]`);await yes(p);eq(Object.keys((await S(p)).sales).length,1,'undo removes sale (works after Escape)');
+// undo restores stock
+await p.click('[data-add=p16]');await p.fill('[data-price=p16]','3000');await p.press('[data-price=p16]','Tab');await p.click('#checkout');await p.waitForTimeout(150);
+eq((await S(p)).products.p16.qty,4,'hot dog sold');sid=Object.entries((await S(p)).sales).find(([,v])=>v.total===3000)[0];
+await p.click(`[data-undo="${sid}"]`);await yes(p);eq((await S(p)).products.p16.qty,5,'undo restored stock');
+
+cur='8 home & currency toggle';
+await go(p,'#home');let h1=await txt(p,'h1');ok(h1.includes('19,000 ل.س')&&h1.includes('1 فاتورة'),'home title: '+h1);
+ok((await txt(p,'.grid4 .k.hot')).includes('19,000 ل.س'),'month sales tile');
+ok(await p.$$eval('#chart rect',r=>r.length)>=28,'chart drawn');
+ok((await txt(p,'#view')).includes('عطر'),'best sellers list');
+await p.click('[data-show="$"]');h1=await txt(p,'h1');ok(h1.includes('$1.58'),'title in $: '+h1);
+ok((await txt(p,'.grid4 .k.hot')).includes('19,000 ل.س'),'secondary currency shown');
+await p.click('[data-show="ل.س"]');
+
+cur='9 expenses';
+await go(p,'#expenses');
+await p.selectOption('#eform [name=cat]','كهرباء وماء');await p.fill('#eform [name=amt]','120000');await p.fill('#eform [name=note]','فاتورة');await p.click('#eform button.pri');await p.waitForTimeout(100);
+await p.selectOption('#eform [name=cat]','صيانة');await p.fill('#eform [name=amt]','5');await p.selectOption('#eform [name=ac]','$');await p.click('#eform button.pri');await p.waitForTimeout(100);
+st=await S(p);let ex=Object.values(st.expenses);eq(ex.length,2,'2 expenses');ok(ex.some(e=>e.amt===60000&&e.cat==='صيانة'),'$5 stored as 60,000');
+ok((await txt(p,'h1')).includes('180,000'),'month total 180,000');eq(await p.$$eval('#view .two .card:first-child .row',r=>r.length),2,'category breakdown');
+await p.fill('#eform [name=amt]','-5');await p.click('#eform button.pri');await p.waitForTimeout(80);eq(Object.keys((await S(p)).expenses).length,2,'negative amount rejected');
+const eid=Object.entries(st.expenses).find(([,v])=>v.amt===60000)[0];
+await p.click(`[data-delx="${eid}"]`);await no(p);eq(Object.keys((await S(p)).expenses).length,2,'delete cancel');
+await p.click(`[data-delx="${eid}"]`);await yes(p);eq(Object.keys((await S(p)).expenses).length,1,'expense deleted');
+await p.fill('#eform [name=amt]','5');await p.selectOption('#eform [name=ac]','$');await p.click('#eform button.pri');await p.waitForTimeout(100);
+const d0=new Date();d0.setDate(1);d0.setMonth(d0.getMonth()-1);const pm=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0');
+await p.fill('#month',pm);await p.waitForTimeout(100);ok((await txt(p,'#view')).includes('لا مصاريف لهذا الشهر'),'previous month empty');
+const d1=new Date(),cm=d1.getFullYear()+'-'+String(d1.getMonth()+1).padStart(2,'0');await p.fill('#month',cm);await p.waitForTimeout(80);
+
+cur='10 weekly count';
+await go(p,'#count');ok(await p.isDisabled('#saveCnt'),'save disabled without entries');
+await p.click('#fillSys');eq(await p.inputValue('#c_p01'),'8','fill from system');
+await p.fill('#c_p01','7');await p.waitForTimeout(60);
+ok((await txt(p,'tr[data-row=p01]')).includes('-1')&&(await txt(p,'tr[data-row=p01]')).includes('-8,000'),'live diff -1 / -8,000');
+ok((await txt(p,'#cntSum')).includes('-8,000'),'summary net diff');
+await p.click('#clrCnt');ok(await p.isDisabled('#saveCnt'),'clear resets');
+await p.fill('#c_p01','7');await p.fill('#c_p06','31');await p.waitForTimeout(60);
+await p.click('#saveCnt');await no(p);eq((await S(p)).products.p01.qty,8,'cancel keeps stock');
+await p.click('#saveCnt');await yes(p);st=await S(p);eq(st.products.p01.qty,7,'count corrected عطر');eq(st.products.p06.qty,31,'count corrected رمل');
+const cnt=Object.values(st.counts);eq(cnt.length,1,'count saved');eq(cnt[0].nd,2,'2 differences');eq(cnt[0].diff,-8000,'net diff value (رمل has no cost)');
+ok((await txt(p,'h1')).includes('آخر جرد قبل 0 يوم'),'last count shown');
+await go(p,'#home');ok(!(await txt(p,'#view')).includes('حان موعد الجرد'),'weekly reminder cleared');
+
+cur='11 allocation math';
+// rev 19000, cogs 16000, real 3000; opex = 180000 + 300*12000 + 8000 = 3,788,000
+const A=await p.evaluate(()=>{const t=document.querySelector('#view').innerText;return t});
+ok(A.includes('3,788,000'),'opex incl. rent+expenses+shrinkage = 3,788,000');
+ok(A.includes('900 ل.س'),'operations 30% of 3000 = 900');ok(A.includes('450 ل.س'),'tax 15% = 450');ok(A.includes('150 ل.س'),'reserve 5% = 150');
+ok(A.includes('-3,785,600'),'partners pool 1500 − gap 3,787,100');ok(A.includes('-1,892,800'),'each partner half');
+ok(A.includes('12,626,667'),'needed real income 3,788,000/30%');
+
+cur='12 partners & withdrawals';
+await go(p,'#partners');ok((await txt(p,'h1')).includes('-3,785,600'),'partners title');
+await p.selectOption('#dform [name=p]','1');await p.fill('#dform [name=amt]','10');await p.selectOption('#dform [name=ac]','$');await p.fill('#dform [name=note]','سلفة');await p.click('#dform button.pri');await p.waitForTimeout(100);
+st=await S(p);let dr=Object.entries(st.draws);eq(dr.length,1,'withdrawal saved');eq(dr[0][1].amt,120000,'$10 = 120,000');eq(dr[0][1].p,1,'partner 2');
+ok((await txt(p,'.grid4 .k:nth-child(2)')).includes('مسحوب 120,000'),'partner 2 withdrawn shown');
+await p.click(`[data-deld="${dr[0][0]}"]`);await yes(p);eq(Object.keys((await S(p)).draws).length,0,'withdrawal deleted');
+await p.fill('#pfm [name=s0]','40');await p.click('#pfm button.pri');await p.waitForTimeout(80);eq(await toastTxt(p),'مجموع نسب التوزيع يجب أن يساوي 100%','split must total 100');
+eq((await S(p)).settings.tap[0],30,'invalid split not saved');
+await p.fill('#pfm [name=s0]','30');await p.fill('#pfm [name=pct0]','60');await p.click('#pfm button.pri');await p.waitForTimeout(80);eq(await toastTxt(p),'مجموع نسب الشركاء يجب أن يساوي 100%','partner shares must total 100');
+await p.fill('#pfm [name=pct0]','60');await p.fill('#pfm [name=pct1]','40');await p.fill('#pfm [name=n0]','أحمد');await p.fill('#pfm [name=n1]','لين');await p.fill('#pfm [name=cap0]','1000000');await p.click('#pfm button.pri');await p.waitForTimeout(100);
+st=await S(p);eq(st.settings.partners[0].n,'أحمد','partner name saved');eq(st.settings.partners[1].pct,40,'share saved');
+ok((await txt(p,'.grid4')).includes('أحمد · 60%'),'partner card updated');
+await go(p,'#home');ok((await txt(p,'#view')).includes('لين (40%)'),'home allocation uses names');
+ok((await txt(p,'#view')).includes('-2,271,360'),'60% of pool');
+
+cur='13 settings & export';
+await go(p,'#prefs');await p.fill('#sform [name=shop]','متجري');await p.fill('#sform [name=rent]','250');await p.click('#sform button.pri');await p.waitForTimeout(100);
+eq(await txt(p,'#shopName'),'متجري','shop name in header');eq((await S(p)).settings.rent,250,'rent saved');eq((await S(p)).settings.rate,12000,'rate unchanged when same');
+for(const [id,head] of [['cpS','التاريخ\tالأصناف'],['cpP','الصنف\tالفئة'],['cpE','التاريخ\tالبند']]){await p.click('#'+id);await p.waitForTimeout(100);
+  const t=await toastTxt(p);const clip=await p.evaluate(()=>navigator.clipboard.readText().catch(()=>''));ok(t==='تم النسخ'&&clip.startsWith(head),`${id} copies table (${t})`)}
+
+cur='14 persistence after reload';
+await p.reload();await p.waitForTimeout(250);eq(await txt(p,'#shopName'),'متجري','name persists');
+await go(p,'#stock');eq(await p.$$eval('#view tbody tr',r=>r.length),31,'31 items persist');
+await p.click('[data-show="$"]');await p.reload();await p.waitForTimeout(200);ok(await p.$eval('[data-show="$"]',b=>b.classList.contains('on')),'currency choice remembered');
+await p.click('[data-show="ل.س"]');
+ok(p.errs.length===0,'no JS errors in local run: '+p.errs.join(' | '));
+
+
+cur='14b salary & 300g bags';
+await go(p,'#home');ok((await txt(p,'#view')).includes('حدّد راتب لين'),'salary reminder shown');
+await go(p,'#partners');eq(await p.inputValue('#pfm [name=sn]'),'لين','working partner default Leen');
+await p.fill('#pfm [name=sa]','100');await p.selectOption('#pfm [name=sc]','$');await p.click('#pfm button.pri');await p.waitForTimeout(100);
+eq((await S(p)).settings.salary.amt,100,'salary saved');
+await go(p,'#home');let hv=await txt(p,'#view');ok(!hv.includes('حدّد راتب'),'reminder cleared');
+ok(hv.includes('راتب لين 1,200,000'),'salary $100 = 1,200,000 in opex breakdown');ok(hv.includes('إيجار 3,000,000'),'rent 250$ = 3,000,000');
+await go(p,'#stock');await p.click('[data-edit=p22]');await p.fill('#pform [name=pack]','300');await p.fill('#pform [name=unit]','كيس 300غ');await p.fill('#pform [name=qty]','0');await p.click('#pform button.pri');await p.waitForTimeout(100);
+eq((await S(p)).products.p22.pack,300,'pack size saved');
+await p.click('[data-recv=p22]');ok(await p.isVisible('#big'),'big-sack section shown for packed item');
+await p.fill('#rform [name=sn]','2');await p.fill('#rform [name=sk]','3');await p.fill('#rform [name=c]','100000');await p.click('#rform button.pri');await p.waitForTimeout(150);
+pr=(await S(p)).products.p22;eq(pr.qty,20,'2 sacks × 3kg = 20 bags of 300g');near(pr.cost,10000,'cost per bag 100,000/10');
+await p.click('[data-recv=p01]');ok(await p.isHidden('#big'),'big-sack hidden for normal item');await p.click('#rdCancel');
+
+// ================= MOBILE + DARK =================
+cur='15 mobile 360px & dark theme';
+const st0=await S(p);
+for(const dark of[false,true]){
+  const m=await open({vp:{width:360,height:780},dark});
+  await m.evaluate(s=>localStorage.setItem('omd-v1',JSON.stringify(s)),st0);await m.reload();await m.waitForTimeout(200);
+  if(dark)await m.evaluate(()=>document.documentElement.dataset.theme='dark');
+  for(const v of['home','sell','stock','expenses','count','partners','prefs']){await go(m,'#'+v);
+    const w=await m.evaluate(()=>document.documentElement.scrollWidth);ok(w<=360,`${dark?'dark':'light'} ${v}: no sideways scroll (${w}px)`);
+    await m.screenshot({path:SHOT+`m_${dark?'d':'l'}_${v}.png`,fullPage:false})}
+  ok(m.errs.length===0,'no errors on mobile: '+m.errs.join('|'));await m.context().close();
+}
+
+// ================= SHARED DB MODE =================
+cur='16 shared database mode';
+let d=await open({db:true});await d.waitForTimeout(200);
+eq(await txt(d,'#status'),'متزامن','synced status');
+await go(d,'#stock');await d.click('#seed');await d.waitForTimeout(300);
+eq(await d.evaluate(()=>Object.keys(__store).filter(k=>k.startsWith('products/')).length),30,'seed written to shared db');
+await go(d,'#home');await d.fill('#rtform [name=r]','11000');await d.click('#rtform button');await d.waitForTimeout(150);
+eq(await d.evaluate(()=>__store['meta/settings'].rate),11000,'rate written to db');
+await go(d,'#stock');await d.click('[data-edit=p01]');await d.fill('#pform [name=price]','5000');await d.click('#pform button.pri');await d.waitForTimeout(150);
+await go(d,'#sell');await d.click('[data-add=p01]');await d.click('#checkout');await d.waitForTimeout(250);
+eq(await d.evaluate(()=>Object.keys(__store).filter(k=>k.startsWith('sales/')).length),1,'sale written to db');
+eq(await d.evaluate(()=>__store['products/p01'].qty),4,'stock updated in db');
+// other device adds product -> appears
+await d.evaluate(()=>__remoteSet('products/zz',{n:'صنف من جهاز آخر',cat:'أخرى',qty:3,unit:'قطعة',min:1,cost:0,price:2000}));await d.waitForTimeout(150);
+ok((await txt(d,'#tiles')).includes('صنف من جهاز آخر'),'remote change appears live');
+// typing protected from remote re-render
+await go(d,'#expenses');await d.click('#eform [name=amt]');await d.keyboard.type('777');
+await d.evaluate(()=>__remoteSet('products/zy',{n:'آخر',cat:'أخرى',qty:1,unit:'قطعة',min:1,cost:0,price:1}));await d.waitForTimeout(150);
+eq(await d.inputValue('#eform [name=amt]'),'777','typing not wiped by remote update');
+await d.click('h1');await d.waitForTimeout(100);
+await d.evaluate(()=>window.__fail=true);await go(d,'#stock');await d.click('[data-edit=p03]');await d.fill('#pform [name=price]','1');await d.click('#pform button.pri');await d.waitForTimeout(150);
+eq(await toastTxt(d),'تعذّر الحفظ، حاول مرة أخرى','write failure reported');await d.evaluate(()=>window.__fail=false);
+ok(d.errs.length===0,'no errors in db mode: '+d.errs.join('|'));
+
+await b.close();
+const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
+const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
+for(const[k,[a,f]]of Object.entries(by))console.log(`${f?'✗':'✓'} ${k}: ${a}/${a+f}`);
+console.log(`\nTOTAL ${pass}/${results.length} passed, ${fail} failed`);
+require('fs').writeFileSync(SHOT+'results.json',JSON.stringify(results,null,1));
+})().catch(e=>{console.error('CRASH',cur,e.message);process.exit(1)});
