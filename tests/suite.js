@@ -1,6 +1,6 @@
 // Full interaction test suite for the pet-shop dashboard
 const {chromium}=require('playwright');
-const U=''+'file://'+require('path').join(__dirname,'..','index.html')+'';
+const U=process.env.TEST_URL||('file://'+require('path').join(__dirname,'..','index.html'));
 const SHOT=require('path').join(__dirname,'out')+'/';require('fs').mkdirSync(SHOT,{recursive:true});
 const results=[];let cur='';
 const ok=(c,msg)=>{results.push({t:cur,ok:!!c,msg});if(!c)console.log('  ✗',cur,'—',msg)};
