@@ -102,8 +102,8 @@ await p.click('[data-edit=p01]');eq(await p.inputValue('#pform [name=n]'),'عط�
 await p.fill('#pform [name=cost]','7000');await p.fill('#pform [name=price]','10000');await p.click('#pform button.pri');await p.waitForTimeout(100);
 await p.click('[data-edit=p02]');eq(await p.inputValue('#pform [name=pc]'),'$','dialog keeps $ currency');
 await p.fill('#pform [name=cost]','0.5');await p.click('#pform button.pri');await p.waitForTimeout(100);
-let row=await txt(p,'#view tr:has([data-edit=p01])');ok(row.includes('30%'),'margin 30% for عطر');
-row=await txt(p,'#view tr:has([data-edit=p02])');ok(row.includes('12,000 ل.س')&&row.includes('50%'),'$1 shows as 12,000 ل.س, margin 50%');
+let row=await txt(p,'#view tr:has([data-edit=p01])');ok(row.includes('43%'),'markup 43% for عطر (10000 vs 7000)');
+row=await txt(p,'#view tr:has([data-edit=p02])');ok(row.includes('12,000 ل.س')&&row.includes('100%'),'$1 shows as 12,000 ل.س, markup 100%');
 await p.click('#newP');ok(await p.isHidden('#pdDel'),'no delete on new item');await p.click('#pdCancel');
 await p.click('#newP');await p.fill('#pform [name=n]','');await p.click('#pform button.pri');ok(await p.$('#pd[open]'),'empty name not saved');await p.click('#pdCancel');
 await p.click('#newP');await p.fill('#pform [name=n]','حمام قطط');await p.selectOption('#pform [name=cat]','خدمات');await p.fill('#pform [name=price]','50000');await p.check('#pform [name=svc]');await p.click('#pform button.pri');await p.waitForTimeout(100);
@@ -122,7 +122,7 @@ await p.click('[data-recv=p01]');await p.fill('#rform [name=q]','5');await p.fil
 let pr=(await S(p)).products.p01;eq(pr.qty,10,'qty 5+5');eq(pr.cost,8000,'weighted avg cost 8000');
 await p.click('[data-recv=p02]');eq(await p.inputValue('#rform [name=rc]'),'$','receive defaults to item currency');
 await p.fill('#rform [name=q]','5');await p.fill('#rform [name=c]','0.6');await p.click('#rform button.pri');await p.waitForTimeout(100);
-pr=(await S(p)).products.p02;eq(pr.qty,10,'p02 qty');near(pr.cost,0.55,'p02 avg $0.55');
+pr=(await S(p)).products.p02;eq(pr.qty,10,'p02 qty');near(pr.cost,0.55,'p02 avg $0.55');near(pr.price,1.1,'auto price follows new cost ×2');
 await p.click('[data-recv=p03]');await p.fill('#rform [name=q]','0');await p.click('#rform button.pri');ok(await p.$('#rd[open]'),'zero qty rejected');await p.click('#rdCancel');
 
 cur='6 quick sale';
@@ -149,7 +149,7 @@ await p.click('[data-dec=p13]');await p.click('[data-dec=p13]');ok(!(await p.$('
 await p.click('[data-add=p03]');await p.click('#checkout');await no(p);ok(await p.$('.cl'),'zero-price sale cancelled keeps cart');
 await p.click('#clear');ok(!(await p.$('.cl')),'clear empties cart');
 // $-priced item follows rate
-await p.click('[data-add=p02]');eq(await p.inputValue('[data-price=p02]'),'12000','$1 item at 12,000');await p.click('#clear');
+await p.click('[data-add=p02]');eq(await p.inputValue('[data-price=p02]'),'14000','$1.10 → 13,200 → 14,000');await p.click('#clear');
 // service sale
 await p.click('[data-cat="خدمات"]');await p.click('#tiles .tile');await p.click('[data-cat="الكل"]');await p.click('#checkout');await p.waitForTimeout(200);
 st=await S(p);eq(Object.keys(st.sales).length,2,'service sale saved');
