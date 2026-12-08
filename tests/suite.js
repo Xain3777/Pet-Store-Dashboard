@@ -223,8 +223,8 @@ ok(p.errs.length===0,'no JS errors in local run: '+p.errs.join(' | '));
 
 
 cur='14b salary & 300g bags';
-await go(p,'#home');ok((await txt(p,'#view')).includes('حدّد راتب لين'),'salary reminder shown');
-await go(p,'#partners');eq(await p.inputValue('#pfm [name=sn]'),'لين','working partner default Leen');
+await go(p,'#home');ok(!(await txt(p,'#view')).includes('حدّد راتب'),'no salary reminder by default');ok(!(await txt(p,'#view')).includes('+ راتب'),'no salary in breakdown by default');
+await go(p,'#partners');eq(await p.inputValue('#pfm [name=sn]'),'','no salaried person by default');await p.fill('#pfm [name=sn]','لين');
 await p.fill('#pfm [name=sa]','100');await p.selectOption('#pfm [name=sc]','$');await p.click('#pfm button.pri');await p.waitForTimeout(100);
 eq((await S(p)).settings.salary.amt,100,'salary saved');
 await go(p,'#home');let hv=await txt(p,'#view');ok(!hv.includes('حدّد راتب'),'reminder cleared');

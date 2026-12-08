@@ -143,7 +143,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const CATS=['أكل جاف','مكافآت','عناية','رمل وفضلات','أدوات','إكسسوارات','خدمات','أخرى'];
 const ECATS=['إيجار','كهرباء وماء','رواتب','مولّدة ومحروقات','نقل وتوصيل','صيانة','تسويق','أخرى'];
 const SEED=[['عطر','عناية',5,'عبوة',2],['بودرة','عناية',5,'عبوة',2],['شامبو','عناية',5,'عبوة',2],['شنتة قطط','إكسسوارات',2,'قطعة',1],['ليتر بوكس','رمل وفضلات',5,'قطعة',2],['رمل (مجرود)','رمل وفضلات',30,'مجرود',10],['بوكس صغير','إكسسوارات',5,'قطعة',2],['بوكس وسط','إكسسوارات',5,'قطعة',2],['بوكس كبير','إكسسوارات',2,'قطعة',1],['شوربة بيست (ظرف)','مكافآت',8,'ظرف',3],['عصارة لي باو مكافأة','مكافآت',6,'قطعة',2],['مكافأة سائلة','مكافآت',4,'قطعة',2],['كرانشي بيسترو','مكافآت',2,'قطعة',1],['مكافأة ميمي','مكافآت',50,'قطعة',10],['حب نفس (علبة)','أخرى',1,'علبة',1],['هوت دوغ','مكافآت',5,'قطعة',2],['مقص صغير','أدوات',5,'قطعة',2],['مقص وسط','أدوات',5,'قطعة',2],['مقص مع مبرد','أدوات',5,'قطعة',2],['مشط فك مع مقص ومبرد','أدوات',5,'قطعة',2],['عضم تريت 500غ','مكافآت',2,'قطعة',1],['دراي انجوي','أكل جاف',1,'كيس',1],['دراي ترند لاين','أكل جاف',1,'كيس',1],['دراي بروشويس سمك','أكل جاف',1,'كيس',1],['دراي ريفلكس تشكن','أكل جاف',1,'كيس',1],['دراي بيست موف','أكل جاف',1,'كيس',1],['دراي كاتس قلوب','أكل جاف',1,'كيس',1],['دراي كاتس سمك','أكل جاف',1,'كيس',1],['دراي كاتس ملون','أكل جاف',1,'كيس',1],['دراي كاتس حبة مفتوحة','أكل جاف',1,'كيس',1]];
-const S={products:{},sales:{},expenses:{},counts:{},draws:{},settings:{cur:'ل.س',shop:'OH MY DOG',rate:0,rent:300,tap:[30,15,5,50],salary:{n:'لين',amt:0,cur:'$'},partners:[{n:'لين وعلي',pct:50,cap:0},{n:'زين وجولي',pct:50,cap:0}]}};
+const S={products:{},sales:{},expenses:{},counts:{},draws:{},settings:{cur:'ل.س',shop:'OH MY DOG',rate:0,rent:300,tap:[30,15,5,50],salary:{n:'',amt:0,cur:'$'},partners:[{n:'لين وعلي',pct:50,cap:0},{n:'زين وجولي',pct:50,cap:0}]}};
 let db=null,loaded=false,view='home',cart={},disc=0,pay='كاش',cat='الكل',q='',sq='',month='',editId=null,recvId=null,draft={};
 const num=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US');
 let show='ل.س';try{show=localStorage.getItem('omd-show')||'ل.س'}catch(e){}
@@ -183,7 +183,7 @@ const rentM=()=>inBase(S.settings.rent,'$'),salM=()=>{const x=S.settings.salary|
 const fixedM=()=>rentM()+salM();
 const needRate=()=>!(rate()>0);
 const shrink=m=>sum(Object.values(S.counts).filter(c=>mk(c.t)===m),c=>Math.max(0,-(+c.diff||0)));
-const TAPN=['التشغيل (إيجار وراتب ومصاريف)','ضرائب ورسوم','ربح واحتياطي','أرباح الشركاء'];
+const TAPN=['التشغيل (إيجار ومصاريف)','ضرائب ورسوم','ربح واحتياطي','أرباح الشركاء'];
 const tap=()=>{const t=S.settings.tap;return Array.isArray(t)&&t.length===4?t.map(Number):[30,15,5,50]};
 function alloc(m){
   const sp=tap(),ss=Object.values(S.sales).filter(x=>mk(x.t)===m),rev=sum(ss,x=>x.total),cogs=rev-sum(ss,x=>x.profit),real=rev-cogs;
@@ -309,7 +309,7 @@ function expenses(){
 function allocCard(A){const P=S.settings.partners||[],need=A.opex/(A.sp[0]/100||1),mg=A.rev?A.real/A.rev:.4,needS=need/(mg||.4);
   return `<div class="card"><h2>توزيع دخل هذا الشهر</h2>
   ${bucket('1. ثمن البضاعة (يرجع للمواد)',A.cogs,`المبيعات ${esc(mtxt(A.rev))} − ثمن البضاعة = الدخل الحقيقي ${esc(mtxt(A.real))}${A.rev?` (هامش ${Math.round(mg*100)}%)`:''}`,'var(--oak)')}
-  ${bucket(`2. ${TAPN[0]} ${A.sp[0]}%`,A.ops,`المطلوب ${esc(mtxt(A.opex))}: إيجار ${esc(mtxt(rentM()))} + راتب ${esc((S.settings.salary||{}).n||'')} ${esc(mtxt(salM()))} + مصاريف ${esc(mtxt(A.exp))}${A.lost?` + نقص جرد ${esc(mtxt(A.lost))}`:''}${A.surplus?`، الفائض ${esc(mtxt(A.surplus))} يذهب للاحتياطي`:''}`,'var(--moss2)')}
+  ${bucket(`2. ${TAPN[0]} ${A.sp[0]}%`,A.ops,`المطلوب ${esc(mtxt(A.opex))}: إيجار ${esc(mtxt(rentM()))}${salM()?` + راتب ${esc((S.settings.salary||{}).n||'')} ${esc(mtxt(salM()))}`:''} + مصاريف ${esc(mtxt(A.exp))}${A.lost?` + نقص جرد ${esc(mtxt(A.lost))}`:''}${A.surplus?`، الفائض ${esc(mtxt(A.surplus))} يذهب للاحتياطي`:''}`,'var(--moss2)')}
   ${bucket(`3. ${TAPN[1]} ${A.sp[1]}%`,A.tax,'تُجمع جانباً حتى موعد الدفع','#8a9a8c')}
   ${bucket(`4. ${TAPN[2]} ${A.sp[2]}%`,A.reserve,'لا يُصرف، يبني صندوق الطوارئ','#6b8f71')}
   ${bucket(`5. ${TAPN[3]} ${A.sp[3]}%`,A.pool,A.gap?`<span class="neg">نُقص منه ${esc(mtxt(A.gap))} لأن بند التشغيل لم يكفِ الإيجار والمصاريف</span>`:'','var(--moss)')}
@@ -363,8 +363,8 @@ function partners(){
   <div class="card"><h2>سجل المسحوبات</h2>${dr.length?dr.map(([id,x])=>`<div class="row"><div>${esc(P[x.p]?.n||'')}${x.note?` <span class="muted">· ${esc(x.note)}</span>`:''}<br><small class="muted num">${new Date(x.t).toLocaleDateString('ar-SY-u-nu-latn')}</small></div><div style="text-align:end">${money(x.amt,true,x.r)}<br><button class="warn" data-deld="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">حذف</button></div></div>`).join(''):'<p class="empty">لا مسحوبات بعد</p>'}</div></div>
   <form class="card" id="pfm" style="margin-top:14px"><h2>إعداد الشراكة والنسب</h2>
     <div class="form">${P.map((p,i)=>`<label>اسم الشريك ${i+1}<input name="n${i}" value="${esc(p.n)}"></label><label>نسبته %<input name="pct${i}" type="number" step="any" value="${esc(p.pct)}"></label><label>رأس المال المدفوع<input name="cap${i}" type="number" step="any" value="${esc(p.cap||'')}"></label>`).join('')}
-    <p class="muted" style="grid-column:1/-1;margin:0;font-size:14px">الشريك الذي يعمل في المحل يأخذ راتباً شهرياً ثابتاً كأي موظف، يُحسب مع الإيجار قبل توزيع الأرباح، ثم يُقسم الربح حسب النسب.</p>
-    <label>اسم الشريك العامل<input name="sn" value="${esc((st.salary||{}).n||'')}"></label>
+    <p class="muted" style="grid-column:1/-1;margin:0;font-size:14px">اختياري: إن كان أحد يأخذ راتباً شهرياً ثابتاً، أدخله هنا ليُحسب مع الإيجار قبل توزيع الأرباح. اتركه فارغاً إن كان الجميع يأخذون من حصص الأرباح فقط.</p>
+    <label>اسم صاحب الراتب (اختياري)<input name="sn" value="${esc((st.salary||{}).n||'')}"></label>
     <label>راتبه الشهري<span style="display:flex;gap:6px;margin-top:4px"><input name="sa" type="number" step="any" inputmode="decimal" value="${esc((st.salary||{}).amt||'')}" style="margin:0"><select name="sc" aria-label="العملة" style="width:auto;flex:none">${['$','ل.س'].map(c=>`<option ${c===((st.salary||{}).cur||'$')?'selected':''}>${c}</option>`).join('')}</select></span></label>
     <p class="muted" style="grid-column:1/-1;margin:0;font-size:14px">نسب توزيع الدخل الحقيقي (بعد ثمن البضاعة). الافتراضي 30 / 15 / 5 / 50 حسب طريقة Profit First لدخل أقل من 250 ألف دولار سنوياً.</p>
     ${tap().map((v,i)=>`<label>${TAPN[i]} %<input name="s${i}" type="number" step="any" value="${esc(v)}"></label>`).join('')}
