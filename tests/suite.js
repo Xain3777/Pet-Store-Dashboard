@@ -55,9 +55,13 @@ await go(p,'#nonsense');ok(await p.$eval('nav a[data-v=home]',a=>a.classList.con
 await go(p,'#sell');ok((await txt(p,'#tiles')).includes('لا أصناف بعد'),'empty sell state');
 
 cur='2 seed inventory';
-await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(200);
-eq(await p.$$eval('#view tbody tr',r=>r.length),30,'30 items seeded');
-eq(Object.keys((await S(p)).products).length,30,'30 items persisted');
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(400);
+eq(await p.$$eval('#view tbody tr',r=>r.length),36,'36 priced items + services seeded');
+{const pr=(await S(p)).products;eq(Object.keys(pr).length,36,'36 items persisted');eq(pr.p22.pack,300,'seed keeps 300g pack');eq(pr.p07.pc,'$','seed keeps $ prices');eq(pr.s06.price,200000,'seed has service prices')}
+// reset to the original zero-price fixture so the rest of the suite is deterministic
+await p.evaluate(F=>{const st=JSON.parse(localStorage.getItem('omd-v1'));st.products={};F.forEach((r,i)=>st.products['p'+String(i+1).padStart(2,'0')]={n:r[0],cat:r[1],qty:r[2],unit:r[3],min:r[4],cost:0,price:0});localStorage.setItem('omd-v1',JSON.stringify(st))},[['عطر','عناية',5,'عبوة',2],['بودرة','عناية',5,'عبوة',2],['شامبو','عناية',5,'عبوة',2],['شنتة قطط','إكسسوارات',2,'قطعة',1],['ليتر بوكس','رمل وفضلات',5,'قطعة',2],['رمل (مجرود)','رمل وفضلات',30,'مجرود',10],['بوكس صغير','إكسسوارات',5,'قطعة',2],['بوكس وسط','إكسسوارات',5,'قطعة',2],['بوكس كبير','إكسسوارات',2,'قطعة',1],['شوربة بيست (ظرف)','مكافآت',8,'ظرف',3],['عصارة لي باو مكافأة','مكافآت',6,'قطعة',2],['مكافأة سائلة','مكافآت',4,'قطعة',2],['كرانشي بيسترو','مكافآت',2,'قطعة',1],['مكافأة ميمي','مكافآت',50,'قطعة',10],['حب نفس (علبة)','أخرى',1,'علبة',1],['هوت دوغ','مكافآت',5,'قطعة',2],['مقص صغير','أدوات',5,'قطعة',2],['مقص وسط','أدوات',5,'قطعة',2],['مقص مع مبرد','أدوات',5,'قطعة',2],['مشط فك مع مقص ومبرد','أدوات',5,'قطعة',2],['عضم تريت 500غ','مكافآت',2,'قطعة',1],['دراي انجوي','أكل جاف',1,'كيس',1],['دراي ترند لاين','أكل جاف',1,'كيس',1],['دراي بروشويس سمك','أكل جاف',1,'كيس',1],['دراي ريفلكس تشكن','أكل جاف',1,'كيس',1],['دراي بيست موف','أكل جاف',1,'كيس',1],['دراي كاتس قلوب','أكل جاف',1,'كيس',1],['دراي كاتس سمك','أكل جاف',1,'كيس',1],['دراي كاتس ملون','أكل جاف',1,'كيس',1],['دراي كاتس حبة مفتوحة','أكل جاف',1,'كيس',1]]);
+await p.reload();await p.waitForTimeout(250);await go(p,'#stock');
+eq(await p.$$eval('#view tbody tr',r=>r.length),30,'fixture loaded');
 await go(p,'#home');ok((await txt(p,'.alert')).includes('30 صنف بدون سعر بيع'),'missing price alert');
 ok((await txt(p,'#view')).includes('لم يُعمل أي جرد بعد'),'weekly count reminder');
 await go(p,'#stock');ok(!(await p.$('#seed')),'seed button hidden once stocked');
@@ -254,7 +258,7 @@ cur='16 shared database mode';
 let d=await open({db:true});await d.waitForTimeout(200);
 eq(await txt(d,'#status'),'متزامن','synced status');
 await go(d,'#stock');await d.click('#seed');await d.waitForTimeout(300);
-eq(await d.evaluate(()=>Object.keys(__store).filter(k=>k.startsWith('products/')).length),30,'seed written to shared db');
+eq(await d.evaluate(()=>Object.keys(__store).filter(k=>k.startsWith('products/')).length),36,'seed written to shared db');
 await go(d,'#home');await d.fill('#rtform [name=r]','11000');await d.click('#rtform button');await d.waitForTimeout(150);
 eq(await d.evaluate(()=>__store['meta/settings'].rate),11000,'rate written to db');
 await go(d,'#stock');await d.click('[data-edit=p01]');await d.fill('#pform [name=price]','5000');await d.click('#pform button.pri');await d.waitForTimeout(150);
