@@ -28,7 +28,7 @@ window.claude={use:async n=>n==='db'?db:null};})();`;
 const FAKE_SB=`(()=>{const rows={};window.__rows=rows;window.__sbfail=false;let user=null,team=['leen@x.com'],live=null;window.__team=team;
 const res=(data,error)=>Promise.resolve({data,error:error||null});
 const sel=t=>{let f={};const q={select:()=>q,eq:(k,v)=>(f[k]=v,q),limit:()=>q,range:(a,b)=>{const all=Object.values(rows).filter(r=>!f.col||r.col===f.col).map(r=>JSON.parse(JSON.stringify(r)));return res(all.slice(a,b+1))},
- then:(ok,no)=>(t==='team'?res(user&&team.includes(user.email)?[{email:user.email}]:[]):res([])).then(ok,no)};return q};
+ then:(ok,no)=>(t==='petshop_team'?res(user&&team.includes(user.email)?[{email:user.email}]:[]):res([])).then(ok,no)};return q};
 window.__SB_FAKE={auth:{getSession:()=>res({session:user?{user}:null}),
   signInWithPassword:({email,password})=>password==='pw123'?(user={email},res({user})):res(null,{message:'Invalid login credentials'}),
   signOut:()=>(user=null,res({}))},

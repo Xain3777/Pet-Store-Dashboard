@@ -467,9 +467,9 @@ function sbDb(sb){
   const cache={},subs={},ready={};let chan=null;
   const colOf=path=>String(path).split('/')[0];
   const emit=col=>(subs[col]||[]).forEach(f=>f());
-  async function load(col){const out={};for(let from=0;;from+=1000){const{data,error}=await sb.from('docs').select('path,data').eq('col',col).range(from,from+999);if(error)throw error;for(const r of data)out[r.path]=r.data;if(data.length<1000)break}cache[col]=out;ready[col]=true;emit(col)}
+  async function load(col){const out={};for(let from=0;;from+=1000){const{data,error}=await sb.from('petshop_docs').select('path,data').eq('col',col).range(from,from+999);if(error)throw error;for(const r of data)out[r.path]=r.data;if(data.length<1000)break}cache[col]=out;ready[col]=true;emit(col)}
   const reloadAll=()=>Object.keys(subs).forEach(c=>load(c).catch(()=>{}));
-  function listen(){if(chan)return;chan=sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},ev=>{
+  function listen(){if(chan)return;chan=sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'petshop_docs'},ev=>{
       const n=ev.new&&ev.new.path?ev.new:null,o=ev.old||{},path=n?n.path:o.path;if(!path)return;const col=colOf(path);if(!cache[col])return;
       if(ev.eventType==='DELETE')delete cache[col][path];else cache[col][path]=n.data;emit(col)})
     .subscribe(st=>{if(st==='SUBSCRIBED')reloadAll()});
@@ -482,19 +482,21 @@ function sbDb(sb){
   function onSnap(col,id,ord,lim,cb,err){listen();const f=()=>cb(snapshot(col,id,ord,lim));(subs[col]=subs[col]||[]).push(f);
     if(ready[col])f();else if(!cache[col]){cache[col]={};load(col).catch(e=>err&&err(e))}return()=>{subs[col]=subs[col].filter(x=>x!==f)}}
   const docRef=(col,id)=>({
-    async set(o){cache[col]=cache[col]||{};cache[col][col+'/'+id]=o;const{error}=await sb.from('docs').upsert({path:col+'/'+id,col,data:o,updated_at:new Date().toISOString()});if(error)throw error;emit(col)},
-    async delete(){if(cache[col])delete cache[col][col+'/'+id];const{error}=await sb.from('docs').delete().eq('path',col+'/'+id);if(error)throw error;emit(col)},
+    async set(o){cache[col]=cache[col]||{};cache[col][col+'/'+id]=o;const{error}=await sb.from('petshop_docs').upsert({path:col+'/'+id,col,data:o,updated_at:new Date().toISOString()});if(error)throw error;emit(col)},
+    async delete(){if(cache[col])delete cache[col][col+'/'+id];const{error}=await sb.from('petshop_docs').delete().eq('path',col+'/'+id);if(error)throw error;emit(col)},
     onSnapshot:(cb,err)=>onSnap(col,id,null,0,cb,err)});
   const query=(col,ord,lim)=>({orderBy:(f,dir)=>query(col,[f,dir||'asc'],lim),limit:n=>query(col,ord,n),doc:id=>docRef(col,id),onSnapshot:(cb,err)=>onSnap(col,null,ord,lim,cb,err)});
   return{collection:c=>query(c),doc:p=>{const[c,id]=p.split('/');return docRef(c,id)},reloadAll};
 }
+/* public project settings: the anon key is meant to be public; Row Level Security limits access to the team list */
+const SB_PUBLIC={url:'https://lyenvxsfgjylogtbxgem.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx5ZW52eHNmZ2p5bG9ndGJ4Z2VtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg3MjU0MTQsImV4cCI6MjA5NDMwMTQxNH0.TMPDDybEduKxS_5srqmEyp8S35iRWFOmd5Lt75HGeG0'};
 let sbc=null,sbUser='';
 const loadScript=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 async function supa(){
   if(window.__SB_FAKE)return window.__SB_FAKE;
   if(!/^https?:$/.test(location.protocol))return null;
   let cfg=null;try{const r=await fetch('/api/config',{cache:'no-store'});if(r.ok)cfg=await r.json()}catch(e){}
-  if(!cfg||!cfg.url||!cfg.key)return null;
+  if(!cfg||!cfg.url||!cfg.key)cfg=SB_PUBLIC;
   try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');return window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){setStatus('تعذّر تحميل قاعدة البيانات');return null}
 }
 function login(sb){return new Promise(done=>{const d=$('#ld'),f=$('#lform'),er=$('#lerr');d.addEventListener('cancel',e=>e.preventDefault());
@@ -509,7 +511,7 @@ async function init(){
   let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){}
   if(!d){const sb=await supa();if(sb){sbc=sb;let u=null;try{u=(await sb.auth.getSession()).data.session?.user||null}catch(e){}
       if(!u){setStatus('سجّل الدخول');$('#view').innerHTML='<p class="empty">سجّل الدخول لعرض البيانات</p>';u=await login(sb)}
-      sbUser=u.email||'';const{data:tm}=await sb.from('team').select('email').limit(1);
+      sbUser=u.email||'';const{data:tm}=await sb.from('petshop_team').select('email').limit(1);
       if(!tm||!tm.length){setStatus('حساب غير مسموح');$('#view').innerHTML=`<div class="card"><h2>هذا الحساب غير مضاف للفريق</h2><p class="muted">أضف البريد ${esc(sbUser)} إلى جدول team في Supabase، ثم أعد فتح الصفحة.</p><button id="sbOut">تسجيل الخروج</button></div>`;return}
       d=sbDb(sb)}}
   db=d;
