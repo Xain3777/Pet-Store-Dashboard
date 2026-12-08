@@ -363,6 +363,58 @@ await go(p,'#sell');await p.click(`[data-add="${id}|p"]`);eq(await p.inputValue(
 for(let i=0;i<30;i++)await p.click(`[data-inc="${id}|p"]`).catch(()=>{});eq(await p.evaluate(k=>document.querySelector(`[data-inc="${k}|p"]`).previousElementSibling.textContent,id),'24','cannot sell more than 24 pieces');
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
 
+cur='19 customers, debt & drawer';
+{let p=await open();await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(200);
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
+await p.click('#rateP');await p.fill('#xform [name=r]','10000');await p.click('#xform button.pri');await p.waitForTimeout(100);
+// add customer from customers tab
+await go(p,'#customers');ok((await txt(p,'#view')).includes('لا زبائن بعد'),'empty state');
+await p.click('#newC');await p.fill('#cuform [name=n]','أبو سامر');await p.fill('#cuform [name=ph]','0933 123 456');await p.fill('#cuform [name=pet]','لوسي، قطة');await p.click('#cuform button.pri');await p.waitForTimeout(100);
+const cid=Object.keys((await S(p)).customers)[0];ok(!!cid,'customer saved');ok((await txt(p,'#view')).includes('أبو سامر'),'customer listed');
+// debt sale requires customer
+await go(p,'#sell');await p.click('[data-add=s01]');await p.click('[data-pay="دَين"]');await p.click('#checkout');await p.waitForTimeout(150);
+eq(await toastTxt(p),'اختر الزبون للبيع بالدَّين','debt needs customer');eq(Object.keys((await S(p)).sales).length,0,'no sale without customer');
+await p.selectOption('#cust',cid);await p.click('#checkout');await p.waitForTimeout(200);
+let sl=Object.values((await S(p)).sales);eq(sl.length,1,'debt sale saved');eq(sl[0].cust,cid,'sale linked to customer');eq(sl[0].pay,'دَين','pay دَين');
+const tot=sl[0].total;
+// quick-add customer from sell, cash sale linked
+await p.click('[data-add=s02]');await p.click('[data-pay="كاش"]');await p.click('#newCs');await p.fill('#cuform [name=n]','سارة');await p.click('#cuform button.pri');await p.waitForTimeout(100);
+const sid2=Object.entries((await S(p)).customers).find(([,c])=>c.n==='سارة')[0];eq(await p.inputValue('#cust'),sid2,'new customer auto-selected');
+await p.click('#checkout');await p.waitForTimeout(200);
+// customers tab: owed
+await go(p,'#customers');ok((await txt(p,'h1')).includes(tot.toLocaleString('en-US')),'total debts in header');
+await p.click('[data-conly="1"]');ok((await txt(p,'#view .card:last-child')).includes('أبو سامر')&&!(await txt(p,'#view .card:last-child')).includes('سارة'),'debt filter');await p.click('[data-conly="0"]');
+await p.click(`[data-cview="${cid}"]`);ok(await p.isVisible('#ccard'),'customer card');
+const wa=await p.getAttribute('#ccard a.btn','href');ok(wa.startsWith('https://wa.me/963933123456?text='),'whatsapp link with 963 number: '+wa.slice(0,40));
+// partial payment
+await p.fill('#payform [name=amt]','20000');await p.click('#payform button.pri');await p.waitForTimeout(150);
+ok((await txt(p,'#ccard .total')).includes((tot-20000).toLocaleString('en-US')),'balance after partial payment');
+// payment in $ cash
+await p.fill('#payform [name=amt]','1');await p.selectOption('#payform [name=ac]','$');await p.click('#payform button.pri');await p.waitForTimeout(150);
+ok((await txt(p,'#ccard .total')).includes((tot-30000).toLocaleString('en-US')),'$1 payment = 10,000');
+// cannot delete customer with debt
+await p.click(`[data-cedit="${cid}"]`);await p.click('#cuDel');await p.waitForTimeout(100);eq(await toastTxt(p),'لا يمكن حذف زبون عليه دَين','delete blocked when owing');
+// expense from drawer + one outside
+await go(p,'#expenses');await p.fill('#eform [name=amt]','5000');await p.click('#eform button.pri');await p.waitForTimeout(100);
+await p.fill('#eform [name=amt]','7000');await p.selectOption('#eform [name=dr]','0');await p.click('#eform button.pri');await p.waitForTimeout(100);
+// drawer
+await go(p,'#drawer');const cash=Object.values((await S(p)).sales).filter(x=>x.pay==='كاش').reduce((a,x)=>a+x.total,0);
+const expct=cash+30000-5000;ok((await txt(p,'#view .total')).includes(expct.toLocaleString('en-US')),'expected = cash sales + debt payments − drawer expense ('+expct+')');
+await p.fill('#drform [name=open]','50000');await p.fill('#drform [name=cs]',String(expct+50000-2000));await p.waitForTimeout(50);
+ok((await txt(p,'#drDiff')).includes('ناقص 2,000'),'live diff shows short 2,000');
+await p.fill('#drform [name=cs]',String(expct+50000-10000));await p.fill('#drform [name=cu]','1');await p.waitForTimeout(50);ok((await txt(p,'#drDiff')).includes('مضبوط'),'USD counted at rate');
+await p.fill('#drform [name=left]','40000');await p.click('#drform button.pri');await p.waitForTimeout(150);
+const cl=Object.values((await S(p)).closes)[0];eq(cl.diff,0,'close saved balanced');eq(cl.left,40000,'left for tomorrow');eq(cl.open,50000,'opening saved');
+ok((await txt(p,'#view')).includes('مضبوط'),'history shows balanced');
+// simulate next day: opening = yesterday left
+await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('omd-v1'));const c=Object.values(d.closes)[0];c.day='2000-1-1';c.t=1;localStorage.setItem('omd-v1',JSON.stringify(d))});await p.reload();await p.waitForTimeout(200);
+await go(p,'#drawer');eq(await p.inputValue('#drform [name=open]'),'40000','next day opens with yesterday left');
+// undo debt sale clears balance
+await go(p,'#sell');await go(p,'#customers');
+// prefs mobile overflow
+await p.setViewportSize({width:360,height:800});for(const h of['#customers','#drawer']){await go(p,h);ok(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),'no overflow '+h)}
+ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
