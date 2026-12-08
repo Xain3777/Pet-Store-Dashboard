@@ -343,6 +343,26 @@ let z2=await open({sb:true,init:"window.__team_block=1"});await z2.evaluate(()=>
 await z2.fill('#lform [name=em]','x@y.com');await z2.fill('#lform [name=pw]','pw123');await z2.click('#lgo');await z2.waitForTimeout(250);
 ok((await txt(z2,'#view')).includes('غير مضاف للفريق'),'non-team account blocked');
 
+cur='18 per-piece selling';
+{let p=await open();await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(200);
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
+await p.click('#rateP');await p.fill('#xform [name=r]','15350');await p.click('#xform button.pri');await p.waitForTimeout(100);
+const id=await p.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('omd-v1')).products).find(([,v])=>v.n==='كرانشي بيسترو')[0]);
+await p.click(`[data-edit=${id}]`);await p.fill('#pform [name=qty]','2');await p.fill('#pform [name=cost]','9');await p.fill('#pform [name=price]','18');await p.fill('#pform [name=per]','12');
+ok((await txt(p,'#bagHint')).includes('25,000'),'hint: 18$×15350/12=23,025 → 25,000');await p.click('#pform button.pri');await p.waitForTimeout(100);
+ok((await txt(p,`#view tr:has([data-edit=${id}])`)).includes('24 قطعة'),'storage shows boxes and 24 pieces');
+await go(p,'#sell');ok(await p.isVisible(`[data-add="${id}|p"]`),'piece tile');ok(!(await p.isVisible(`[data-add="${id}"]`)),'no whole-box tile');
+await p.click(`[data-add="${id}|p"]`);eq(await p.inputValue(`[data-price="${id}|p"]`),'25000','piece price');
+await p.click(`[data-inc="${id}|p"]`);await p.click(`[data-inc="${id}|p"]`);await p.click('#checkout');await p.waitForTimeout(250);
+const pr=(await S(p)).products[id];near(pr.qty,1.75,'2 boxes − 3 pieces = 1.75 boxes');
+const sl=Object.values((await S(p)).sales)[0];eq(sl.total,75000,'3 × 25,000');near(sl.profit,75000-3*9*15350/12,'profit uses cost per piece');ok(sl.items[0].n.includes('قطعة'),'line labelled قطعة');
+await go(p,'#stock');ok((await txt(p,`#view tr:has([data-edit=${id}])`)).includes('21 قطعة'),'21 pieces left');
+await go(p,'#sell');await p.click('[data-undo]');await yes(p);near((await S(p)).products[id].qty,2,'undo restores 2 boxes');
+await go(p,'#stock');await p.click(`[data-edit=${id}]`);await p.fill('#pform [name=pp]','24000');await p.click('#pform button.pri');await p.waitForTimeout(100);
+await go(p,'#sell');await p.click(`[data-add="${id}|p"]`);eq(await p.inputValue(`[data-price="${id}|p"]`),'24000','manual piece price wins');
+for(let i=0;i<30;i++)await p.click(`[data-inc="${id}|p"]`).catch(()=>{});eq(await p.evaluate(k=>document.querySelector(`[data-inc="${k}|p"]`).previousElementSibling.textContent,id),'24','cannot sell more than 24 pieces');
+ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
