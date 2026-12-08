@@ -19,3 +19,19 @@ cd tests && node suite.js
 TEST_URL=https://pet-store-dashboard-topaz.vercel.app/ node suite.js
 ```
 يحتاج Node و Playwright.
+
+## قاعدة البيانات المشتركة (Supabase)
+
+بدونها، كل هاتف يحفظ بياناته وحده. لتصبح البيانات مشتركة بين كل الشركاء:
+
+1. في Supabase: **SQL Editor ← New query**، الصق محتوى `supabase/schema.sql` واضغط **Run**.
+2. **Authentication ← Users ← Add user**: أنشئ حساباً (بريد + كلمة مرور) لكل شريك، وفعّل *Auto Confirm*.
+3. أضف بريد كل شريك إلى جدول الفريق (SQL Editor):
+   `insert into public.team (email) values ('...'), ('...');`
+4. **Authentication ← Sign In / Providers**: أوقف *Allow new users to sign up*.
+5. في Vercel: **Settings ← Environment Variables** أضف:
+   - `SUPABASE_URL` = Project URL (من Supabase: Project Settings ← API)
+   - `SUPABASE_ANON_KEY` = مفتاح anon / publishable
+   ثم **Deployments ← Redeploy**.
+
+بعدها يطلب الموقع تسجيل الدخول، وكل تغيير يظهر فوراً على كل الهواتف. أول مرة: من «المخزون» اضغط «إضافة الجرد مع الأسعار»، ثم أدخل سعر الصرف.

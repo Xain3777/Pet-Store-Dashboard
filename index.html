@@ -134,6 +134,12 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
   <label>كم ليرة سورية للدولار الواحد؟<input name="r" type="number" step="any" inputmode="decimal" required></label>
   <p class="muted" style="font-size:14px">يُستخدم لكل العمليات من الآن. العمليات السابقة تحتفظ بسعر يومها.</p>
   <div class="end"><button type="button" id="xdCancel">إلغاء</button><button class="pri">حفظ</button></div></form></dialog>
+<dialog id="ld"><form id="lform"><h2>تسجيل الدخول</h2>
+  <p class="muted" style="font-size:14px;margin-top:0">البيانات مشتركة بين الشركاء. ادخل بالبريد وكلمة المرور التي أُنشئت لك.</p>
+  <label>البريد الإلكتروني<input name="em" type="email" autocomplete="username" inputmode="email" dir="ltr" required></label>
+  <label style="margin-top:10px">كلمة المرور<input name="pw" type="password" autocomplete="current-password" dir="ltr" required></label>
+  <p id="lerr" class="muted" style="color:var(--coral);font-size:14px;min-height:1.4em"></p>
+  <div class="end"><button class="pri" id="lgo">دخول</button></div></form></dialog>
 <div id="toast" role="status"></div>
 
 <script>
@@ -383,7 +389,7 @@ function prefs(){
   <div class="card"><h2>نسخ البيانات إلى Excel</h2><p class="muted">ينسخ الجدول، ثم الصقه في Excel أو Google Sheets.</p>
     <div class="tools"><button id="cpS">نسخ المبيعات</button><button id="cpP">نسخ المخزون</button><button id="cpE">نسخ المصاريف</button></div>
     <h2 style="margin-top:18px">سجل سعر الصرف</h2>${(()=>{const e=Object.entries(S.settings.rates||{}).sort((a,b)=>b[0]<a[0]?-1:1).slice(0,14);return e.length?e.map(([d,r],i)=>{const pr=e[i+1]?.[1],ch=pr?Math.round((r-pr)/pr*1000)/10:null;return `<div class="row"><span class="num">${esc(d)}</span><span class="num">${(+r).toLocaleString('en-US')} ل.س ${ch?`<small class="${ch>0?'neg':''}">${ch>0?'+':''}${ch}%</small>`:''}</span></div>`}).join(''):'<p class="empty">لا أسعار بعد</p>'})()}
-    <p class="muted" style="font-size:14px">${db?'البيانات محفوظة ومشتركة بين كل من يفتح الصفحة.':'البيانات محفوظة على هذا الجهاز فقط.'}</p></div></div>`;
+    <p class="muted" style="font-size:14px">${sbc?`البيانات محفوظة على Supabase ومشتركة بين الشركاء. أنت داخل باسم <span dir="ltr">${esc(sbUser)}</span>.</p><button id="sbOut" type="button">تسجيل الخروج</button><p>`:db?'البيانات محفوظة ومشتركة بين كل من يفتح الصفحة.':'البيانات محفوظة على هذا الجهاز فقط.'}</p></div></div>`;
 }
 async function copyTSV(rows){try{await navigator.clipboard.writeText(rows.map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n'));toast('تم النسخ')}catch(e){toast('تعذّر النسخ')}}
 
@@ -408,7 +414,7 @@ const V=$('#view');let pending=false;
 function busy(){const a=document.activeElement;return a&&V.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.id!=='q'&&a.id!=='sq'}
 function soft(){if(busy())pending=true;else{pending=false;render()}}
 V.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy()){pending=false;render()}},0));
-V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.id==='sbOut')return signOut();
   if(d.cat){cat=d.cat;render()}
   else if(d.add){const p=S.products[d.add],l=cart[d.add]||{q:0,p:Math.round(bp(p)*100)/100};l.q++;cart[d.add]=l;render()}
   else if(d.inc){const p=S.products[d.inc];if(p.svc||cart[d.inc].q<(+p.qty||0))cart[d.inc].q++;render()}
@@ -456,9 +462,56 @@ $('#rform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,p=
   if(per)toast(`${f.sn.value} كيس كبير = ${qn} كيس ${p.pack}غ`);const cost=old+qn>0?((old*(+p.cost||0))+qn*c)/(old+qn):c;put('products',recvId,{...p,qty:(+p.qty||0)+qn,cost:Math.round(cost*100)/100});$('#rd').close();setTimeout(()=>toast('أُضيفت '+qn+' '+(p.unit||'')+' إلى المخزون'),per?1200:0)});
 $('#rdCancel').onclick=()=>$('#rd').close();
 
+/* Supabase: one row per document in table docs(path,col,data). Mimics the collection/doc/onSnapshot API used above. */
+function sbDb(sb){
+  const cache={},subs={},ready={};let chan=null;
+  const colOf=path=>String(path).split('/')[0];
+  const emit=col=>(subs[col]||[]).forEach(f=>f());
+  async function load(col){const out={};for(let from=0;;from+=1000){const{data,error}=await sb.from('docs').select('path,data').eq('col',col).range(from,from+999);if(error)throw error;for(const r of data)out[r.path]=r.data;if(data.length<1000)break}cache[col]=out;ready[col]=true;emit(col)}
+  const reloadAll=()=>Object.keys(subs).forEach(c=>load(c).catch(()=>{}));
+  function listen(){if(chan)return;chan=sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},ev=>{
+      const n=ev.new&&ev.new.path?ev.new:null,o=ev.old||{},path=n?n.path:o.path;if(!path)return;const col=colOf(path);if(!cache[col])return;
+      if(ev.eventType==='DELETE')delete cache[col][path];else cache[col][path]=n.data;emit(col)})
+    .subscribe(st=>{if(st==='SUBSCRIBED')reloadAll()});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reloadAll()});}
+  function snapshot(col,id,ord,lim){
+    if(id){const d=(cache[col]||{})[col+'/'+id];return{exists:d!==undefined,data:()=>d,metadata:{fromCache:!ready[col]}}}
+    let docs=Object.entries(cache[col]||{}).map(([p,d])=>({id:p.slice(col.length+1),data:()=>d}));
+    if(ord){const[f,dir]=ord,k=dir==='desc'?-1:1;docs.sort((a,b)=>((+a.data()[f]||0)-(+b.data()[f]||0))*k)}
+    if(lim)docs=docs.slice(0,lim);return{docs,metadata:{fromCache:!ready[col]}}}
+  function onSnap(col,id,ord,lim,cb,err){listen();const f=()=>cb(snapshot(col,id,ord,lim));(subs[col]=subs[col]||[]).push(f);
+    if(ready[col])f();else if(!cache[col]){cache[col]={};load(col).catch(e=>err&&err(e))}return()=>{subs[col]=subs[col].filter(x=>x!==f)}}
+  const docRef=(col,id)=>({
+    async set(o){cache[col]=cache[col]||{};cache[col][col+'/'+id]=o;const{error}=await sb.from('docs').upsert({path:col+'/'+id,col,data:o,updated_at:new Date().toISOString()});if(error)throw error;emit(col)},
+    async delete(){if(cache[col])delete cache[col][col+'/'+id];const{error}=await sb.from('docs').delete().eq('path',col+'/'+id);if(error)throw error;emit(col)},
+    onSnapshot:(cb,err)=>onSnap(col,id,null,0,cb,err)});
+  const query=(col,ord,lim)=>({orderBy:(f,dir)=>query(col,[f,dir||'asc'],lim),limit:n=>query(col,ord,n),doc:id=>docRef(col,id),onSnapshot:(cb,err)=>onSnap(col,null,ord,lim,cb,err)});
+  return{collection:c=>query(c),doc:p=>{const[c,id]=p.split('/');return docRef(c,id)},reloadAll};
+}
+let sbc=null,sbUser='';
+const loadScript=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+async function supa(){
+  if(window.__SB_FAKE)return window.__SB_FAKE;
+  if(!/^https?:$/.test(location.protocol))return null;
+  let cfg=null;try{const r=await fetch('/api/config',{cache:'no-store'});if(r.ok)cfg=await r.json()}catch(e){}
+  if(!cfg||!cfg.url||!cfg.key)return null;
+  try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');return window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){setStatus('تعذّر تحميل قاعدة البيانات');return null}
+}
+function login(sb){return new Promise(done=>{const d=$('#ld'),f=$('#lform'),er=$('#lerr');d.addEventListener('cancel',e=>e.preventDefault());
+  f.onsubmit=async e=>{e.preventDefault();er.textContent='';$('#lgo').disabled=true;const{data,error}=await sb.auth.signInWithPassword({email:f.em.value.trim(),password:f.pw.value});$('#lgo').disabled=false;
+    if(error){er.textContent=/invalid/i.test(error.message||'')?'البريد أو كلمة المرور غير صحيحة':'تعذّر الدخول، تحقّق من الاتصال';return}
+    f.pw.value='';d.close();done(data.user)};
+  d.showModal();setTimeout(()=>f.em.focus(),50)})}
+async function signOut(){if(!sbc)return;if(!await ask('تسجيل الخروج من هذا الجهاز؟'))return;await sbc.auth.signOut();location.reload()}
+
 async function init(){
   route();
   let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){}
+  if(!d){const sb=await supa();if(sb){sbc=sb;let u=null;try{u=(await sb.auth.getSession()).data.session?.user||null}catch(e){}
+      if(!u){setStatus('سجّل الدخول');$('#view').innerHTML='<p class="empty">سجّل الدخول لعرض البيانات</p>';u=await login(sb)}
+      sbUser=u.email||'';const{data:tm}=await sb.from('team').select('email').limit(1);
+      if(!tm||!tm.length){setStatus('حساب غير مسموح');$('#view').innerHTML=`<div class="card"><h2>هذا الحساب غير مضاف للفريق</h2><p class="muted">أضف البريد ${esc(sbUser)} إلى جدول team في Supabase، ثم أعد فتح الصفحة.</p><button id="sbOut">تسجيل الخروج</button></div>`;return}
+      d=sbDb(sb)}}
   db=d;
   if(!db){loadLocal();loaded=true;setStatus('محفوظ على هذا الجهاز');render();return}
   setStatus('جارٍ المزامنة…');let got=0;

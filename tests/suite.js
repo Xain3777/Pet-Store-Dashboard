@@ -25,6 +25,18 @@ const q=(path,order,lim)=>({path,orderBy:(f,d)=>q(path,[f,d||'asc'],lim),limit:n
 const db={collection:p=>q(p),doc:p=>docRef(p)};
 window.claude={use:async n=>n==='db'?db:null};})();`;
 
+const FAKE_SB=`(()=>{const rows={};window.__rows=rows;window.__sbfail=false;let user=null,team=['leen@x.com'],live=null;window.__team=team;
+const res=(data,error)=>Promise.resolve({data,error:error||null});
+const sel=t=>{let f={};const q={select:()=>q,eq:(k,v)=>(f[k]=v,q),limit:()=>q,range:(a,b)=>{const all=Object.values(rows).filter(r=>!f.col||r.col===f.col).map(r=>JSON.parse(JSON.stringify(r)));return res(all.slice(a,b+1))},
+ then:(ok,no)=>(t==='team'?res(user&&team.includes(user.email)?[{email:user.email}]:[]):res([])).then(ok,no)};return q};
+window.__SB_FAKE={auth:{getSession:()=>res({session:user?{user}:null}),
+  signInWithPassword:({email,password})=>password==='pw123'?(user={email},res({user})):res(null,{message:'Invalid login credentials'}),
+  signOut:()=>(user=null,res({}))},
+ from:t=>({select:()=>sel(t),upsert:o=>window.__sbfail?res(null,{message:'x'}):(rows[o.path]=JSON.parse(JSON.stringify(o)),res(null)),
+  delete:()=>({eq:(k,v)=>(delete rows[v],res(null))})}),
+ channel:()=>{const c={on:(a,b,cb)=>(live=cb,c),subscribe:f=>(setTimeout(()=>f('SUBSCRIBED'),5),c)};return c}};
+window.__sbRemote=(path,data)=>{if(data){rows[path]={path,col:path.split('/')[0],data};live&&live({eventType:'UPDATE',new:rows[path],old:{}})}else{delete rows[path];live&&live({eventType:'DELETE',new:{},old:{path}})}};
+})()`;
 (async()=>{
 const b=await chromium.launch();
 async function open(opts={}){
@@ -33,6 +45,8 @@ async function open(opts={}){
   const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_FAILED'))p.errs.push(m.text())});
   await p.route('**/fonts.*/**',r=>r.abort());
   if(opts.db)await p.addInitScript(FAKE_DB);
+  if(opts.sb)await p.addInitScript(FAKE_SB);
+  if(opts.init)await p.addInitScript(opts.init);
   await p.goto(U+(opts.hash||'#home'));await p.waitForTimeout(250);return p;
 }
 const go=async(p,h)=>{await p.evaluate(h=>location.hash=h,h);await p.waitForTimeout(120)};
@@ -276,6 +290,36 @@ await d.click('h1');await d.waitForTimeout(100);
 await d.evaluate(()=>window.__fail=true);await go(d,'#stock');await d.click('[data-edit=p03]');await d.fill('#pform [name=price]','1');await d.click('#pform button.pri');await d.waitForTimeout(150);
 eq(await toastTxt(d),'تعذّر الحفظ، حاول مرة أخرى','write failure reported');await d.evaluate(()=>window.__fail=false);
 ok(d.errs.length===0,'no errors in db mode: '+d.errs.join('|'));
+
+cur='17 supabase mode';
+let z=await open({sb:true});await z.waitForTimeout(200);
+ok(await z.isVisible('#ld[open]'),'login dialog shown');
+await z.fill('#lform [name=em]','leen@x.com');await z.fill('#lform [name=pw]','bad');await z.click('#lgo');await z.waitForTimeout(100);
+eq(await txt(z,'#lerr'),'البريد أو كلمة المرور غير صحيحة','wrong password message');
+await z.fill('#lform [name=pw]','pw123');await z.click('#lgo');await z.waitForTimeout(300);
+ok(!(await z.isVisible('#ld[open]')),'login closes');eq(await txt(z,'#status'),'متزامن','synced after login');
+await go(z,'#stock');await z.click('#seed');await z.waitForTimeout(400);
+eq(await z.evaluate(()=>Object.values(__rows).filter(r=>r.col==='products').length),36,'seed written to supabase');
+eq(await z.evaluate(()=>__rows['products/p01'].data.n),'عطر','row data stored as jsonb');
+await go(z,'#home');await z.fill('#rtform [name=r]','15350');await z.click('#rtform button');await z.waitForTimeout(150);
+eq(await z.evaluate(()=>__rows['meta/settings'].data.rate),15350,'settings row written');
+await go(z,'#sell');await z.click('[data-add=p01]');await z.click('#checkout');await z.waitForTimeout(250);
+eq(await z.evaluate(()=>Object.values(__rows).filter(r=>r.col==='sales').length),1,'sale row written');
+eq(await z.evaluate(()=>__rows['products/p01'].data.qty),4,'stock row updated');
+await z.evaluate(()=>__sbRemote('products/zz',{n:'من هاتف آخر',cat:'أخرى',qty:3,unit:'قطعة',min:1,cost:0,price:2000}));await z.waitForTimeout(150);
+ok((await txt(z,'#tiles')).includes('من هاتف آخر'),'realtime insert appears');
+await z.evaluate(()=>__sbRemote('products/zz',null));await z.waitForTimeout(150);
+ok(!(await txt(z,'#tiles')).includes('من هاتف آخر'),'realtime delete disappears');
+await go(z,'#stock');await z.click('[data-edit=p02]');await z.click('#pdDel');await yes(z);await z.waitForTimeout(150);
+ok(!(await z.evaluate(()=>'products/p02' in __rows)),'delete removes row');
+await z.evaluate(()=>window.__sbfail=true);await z.click('[data-edit=p03]');await z.fill('#pform [name=price]','1');await z.click('#pform button.pri');await z.waitForTimeout(150);
+eq(await toastTxt(z),'تعذّر الحفظ، حاول مرة أخرى','supabase write failure reported');await z.evaluate(()=>window.__sbfail=false);
+await go(z,'#prefs');ok((await txt(z,'#view')).includes('leen@x.com'),'signed-in email shown');
+await z.click('#sbOut');await yes(z);await z.waitForTimeout(300);ok(await z.isVisible('#ld[open]'),'sign out returns to login');
+ok(z.errs.length===0,'no errors in supabase mode: '+z.errs.join('|'));
+let z2=await open({sb:true,init:"window.__team_block=1"});await z2.evaluate(()=>__team.length=0);
+await z2.fill('#lform [name=em]','x@y.com');await z2.fill('#lform [name=pw]','pw123');await z2.click('#lgo');await z2.waitForTimeout(250);
+ok((await txt(z2,'#view')).includes('غير مضاف للفريق'),'non-team account blocked');
 
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
