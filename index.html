@@ -62,6 +62,7 @@ label{display:block;font-size:14px;color:var(--mute)}label input,label select{ma
 .chips button{flex:none;min-height:38px;border-radius:99px;font-size:14px}.chips button.on{background:var(--oak);border-color:var(--oak);color:#fff}
 .pos{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sc{display:flex;flex-direction:column;gap:6px;margin:0}.sc.low{border-color:var(--coral)}.sc .acts{margin-top:auto}
 .tile{text-align:start;padding:12px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;border-radius:12px}
 .tile b{font-weight:600;line-height:1.35}.tile small{color:var(--mute);display:flex;justify-content:space-between;gap:6px}
 .tile:hover:not(:disabled){border-color:var(--oak)}
@@ -92,7 +93,7 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px"><div class="cur" role="group" aria-label="عملة العرض"><button data-show="ل.س">ل.س</button><button data-show="$">$</button></div><button class="pill" id="rateP" style="min-height:36px;color:#eef3ea;cursor:pointer"></button><span class="pill" id="status">جارٍ التحميل…</span></div>
 </div></header>
 <nav><div class="wrap">
-  <a href="#home" data-v="home">الرئيسية</a><a href="#sell" data-v="sell">بيع سريع</a><a href="#stock" data-v="stock">المخزون</a><a href="#expenses" data-v="expenses">المصاريف</a><a href="#count" data-v="count">الجرد</a><a href="#partners" data-v="partners">الشركاء والتوزيع</a><a href="#prefs" data-v="prefs">الإعدادات</a>
+  <a href="#home" data-v="home">الرئيسية</a><a href="#sell" data-v="sell">بيع سريع</a><a href="#stock" data-v="stock">المخزون</a><a href="#expenses" data-v="expenses">المصاريف</a><a href="#count" data-v="count">الجرد</a><a href="#partners" data-v="partners">الشركاء والتوزيع</a><a href="#todo" data-v="todo">التحسينات</a><a href="#prefs" data-v="prefs">الإعدادات</a>
 </div></nav>
 <main class="band"><div class="wrap" id="view"><p class="empty">جارٍ التحميل…</p></div></main>
 
@@ -107,7 +108,10 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
     <label>سعر الشراء (للوحدة)<input name="cost" type="number" step="any" inputmode="decimal"></label>
     <label>سعر البيع (للوحدة)<input name="price" type="number" step="any" inputmode="decimal"></label>
     <label>عملة السعرين (بالدولار يتحدّث سعر الليرة تلقائياً)<select name="pc"><option>ل.س</option><option>$</option></select></label>
-    <label>وزن الكيس المُباع (غرام)<input name="pack" type="number" step="any" inputmode="decimal" placeholder="للأكل الفرط، مثل 300"></label>
+    <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;color:var(--ink)"><input name="bulk" type="checkbox" style="width:20px;min-height:20px;margin:0">أكل فرط بالكيلو: الكمية والأسعار للكيلو، ويُباع بأكياس 200غ و400غ</label>
+    <label>سعر كيس 200غ (ل.س، اتركه فارغاً للتلقائي)<input name="p200" type="number" step="any" inputmode="decimal"></label>
+    <label>سعر كيس 400غ (ل.س، اتركه فارغاً للتلقائي)<input name="p400" type="number" step="any" inputmode="decimal"></label>
+    <p class="muted" id="bagHint" style="grid-column:1/-1;margin:0;font-size:13px"></p>
     <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;color:var(--ink)"><input name="svc" type="checkbox" style="width:20px;min-height:20px;margin:0">خدمة بدون مخزون (مثل الحمّام والقص)</label>
   </div>
   <div class="end"><button type="button" class="warn" id="pdDel">حذف الصنف</button><span style="flex:1"></span><button type="button" value="x" id="pdCancel">إلغاء</button><button class="pri">حفظ</button></div>
@@ -148,8 +152,9 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS=['أكل جاف','مكافآت','عناية','رمل وفضلات','أدوات','إكسسوارات','خدمات','أخرى'];
 const ECATS=['إيجار','كهرباء وماء','رواتب','مولّدة ومحروقات','نقل وتوصيل','صيانة','تسويق','أخرى'];
-const SEED={"p01":{"n":"عطر","cat":"عناية","unit":"عبوة","qty":5,"min":2,"cost":0.75,"price":1.25,"pc":"$"},"p02":{"n":"بودرة","cat":"عناية","unit":"عبوة","qty":5,"min":2,"cost":0.75,"price":1.25,"pc":"$"},"p03":{"n":"شامبو","cat":"عناية","unit":"عبوة","qty":5,"min":2,"cost":0.75,"price":1.25,"pc":"$"},"p04":{"n":"شنتة قطط","cat":"إكسسوارات","unit":"قطعة","qty":2,"min":1,"cost":10,"price":16.7,"pc":"$"},"p05":{"n":"ليتر بوكس صغير","cat":"رمل وفضلات","unit":"قطعة","qty":5,"min":2,"cost":3.25,"price":5.45,"pc":"$"},"p06":{"n":"رمل (مجرود)","cat":"رمل وفضلات","unit":"مجرود","qty":30,"min":10,"cost":1.2,"price":2,"pc":"$"},"p07":{"n":"بوكس صغير","cat":"إكسسوارات","unit":"قطعة","qty":5,"min":2,"cost":3,"price":5,"pc":"$"},"p08":{"n":"بوكس وسط","cat":"إكسسوارات","unit":"قطعة","qty":5,"min":2,"cost":2.5,"price":4.2,"pc":"$"},"p09":{"n":"بوكس كبير","cat":"إكسسوارات","unit":"قطعة","qty":2,"min":1,"cost":5,"price":8.35,"pc":"$"},"p10":{"n":"شوربة بيست (ظرف)","cat":"مكافآت","unit":"ظرف","qty":8,"min":3,"cost":0.4167,"price":0.7,"pc":"$"},"p11":{"n":"عصارة لي باو مكافأة","cat":"مكافآت","unit":"قطعة","qty":6,"min":2,"cost":0.7083,"price":1.2,"pc":"$"},"p12":{"n":"مكافأة سائلة","cat":"مكافآت","unit":"قطعة","qty":4,"min":2,"cost":9,"price":15,"pc":"$"},"p13":{"n":"كرانشي بيسترو","cat":"مكافآت","unit":"قطعة","qty":2,"min":1,"cost":0.75,"price":1.25,"pc":"$"},"p14":{"n":"مكافأة ميمي","cat":"مكافآت","unit":"قطعة","qty":50,"min":10,"cost":0.35,"price":0.6,"pc":"$"},"p15":{"n":"حب نفس","cat":"أخرى","unit":"قطعة","qty":100,"min":15,"cost":0.37,"price":0.65,"pc":"$"},"p16":{"n":"هوت دوغ","cat":"مكافآت","unit":"قطعة","qty":5,"min":2,"cost":0.0833,"price":0.15,"pc":"$"},"p17":{"n":"مقص أظافر صغير","cat":"أدوات","unit":"قطعة","qty":5,"min":2,"cost":0.9,"price":1.5,"pc":"$"},"p18":{"n":"مقص أظافر وسط","cat":"أدوات","unit":"قطعة","qty":5,"min":2,"cost":1,"price":1.7,"pc":"$"},"p19":{"n":"مقص مع مبرد","cat":"أدوات","unit":"قطعة","qty":5,"min":2,"cost":1.1,"price":1.85,"pc":"$"},"p20":{"n":"مشط فك عقد مع مقص ومبرد","cat":"أدوات","unit":"قطعة","qty":5,"min":2,"cost":2.5,"price":4.2,"pc":"$"},"p21":{"n":"عضم تريت أبيض","cat":"مكافآت","unit":"قطعة","qty":90,"min":15,"cost":0.1222,"price":0.25,"pc":"$"},"p22":{"n":"دراي انجوي","cat":"أكل جاف","unit":"كيس 300غ","qty":50,"min":10,"cost":0.52,"price":0.9,"pc":"$","pack":300},"p23":{"n":"دراي ترند لاين","cat":"أكل جاف","unit":"كيس 300غ","qty":50,"min":10,"cost":0.62,"price":1.05,"pc":"$","pack":300},"p24":{"n":"دراي برو تشويس سمك","cat":"أكل جاف","unit":"كيس 300غ","qty":50,"min":10,"cost":0.8,"price":1.35,"pc":"$","pack":300},"p25":{"n":"دراي ريفلكس تشكن","cat":"أكل جاف","unit":"كيس 300غ","qty":50,"min":10,"cost":0.72,"price":1.2,"pc":"$","pack":300},"p26":{"n":"دراي بيست موف","cat":"أكل جاف","unit":"كيس 300غ","qty":50,"min":10,"cost":0.6,"price":1,"pc":"$","pack":300},"p27":{"n":"دراي كاتس قلوب","cat":"أكل جاف","unit":"كيس 300غ","qty":50,"min":10,"cost":0.5,"price":0.85,"pc":"$","pack":300},"p28":{"n":"دراي كاتس سمك","cat":"أكل جاف","unit":"كيس 300غ","qty":50,"min":10,"cost":0.5,"price":0.85,"pc":"$","pack":300},"p29":{"n":"دراي كاتس ملون","cat":"أكل جاف","unit":"كيس 300غ","qty":50,"min":10,"cost":0.5,"price":0.85,"pc":"$","pack":300},"p30":{"n":"دراي كاتس حبة مفتوحة","cat":"أكل جاف","unit":"كيس 300غ","qty":50,"min":10,"cost":0.56,"price":0.95,"pc":"$","pack":300},"s01":{"n":"حمّام - صغير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":60000,"pc":"ل.س","svc":true},"s02":{"n":"حلاقة - صغير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":60000,"pc":"ل.س","svc":true},"s03":{"n":"تجميل كامل - صغير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":120000,"pc":"ل.س","svc":true},"s04":{"n":"حمّام - كبير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":100000,"pc":"ل.س","svc":true},"s05":{"n":"حلاقة - كبير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":100000,"pc":"ل.س","svc":true},"s06":{"n":"تجميل كامل - كبير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":200000,"pc":"ل.س","svc":true}};
-const S={products:{},sales:{},expenses:{},counts:{},draws:{},settings:{cur:'ل.س',shop:'OH MY DOG',rate:0,rent:300,tap:[30,15,5,50],salary:{n:'',amt:0,cur:'$'},partners:[{n:'لين وعلي',pct:50,cap:0},{n:'زين وجولي',pct:50,cap:0}]}};
+const SEED={"p01":{"n":"عطر","cat":"عناية","unit":"عبوة","qty":5,"min":2,"cost":0.75,"price":1.25,"pc":"$"},"p02":{"n":"بودرة","cat":"عناية","unit":"عبوة","qty":5,"min":2,"cost":0.75,"price":1.25,"pc":"$"},"p03":{"n":"شامبو","cat":"عناية","unit":"عبوة","qty":5,"min":2,"cost":0.75,"price":1.25,"pc":"$"},"p04":{"n":"شنتة قطط","cat":"إكسسوارات","unit":"قطعة","qty":2,"min":1,"cost":10,"price":16.7,"pc":"$"},"p05":{"n":"ليتر بوكس صغير","cat":"رمل وفضلات","unit":"قطعة","qty":5,"min":2,"cost":3.25,"price":5.45,"pc":"$"},"p06":{"n":"رمل (مجرود)","cat":"رمل وفضلات","unit":"مجرود","qty":30,"min":10,"cost":1.2,"price":2,"pc":"$"},"p07":{"n":"بوكس صغير","cat":"إكسسوارات","unit":"قطعة","qty":5,"min":2,"cost":3,"price":5,"pc":"$"},"p08":{"n":"بوكس وسط","cat":"إكسسوارات","unit":"قطعة","qty":5,"min":2,"cost":2.5,"price":4.2,"pc":"$"},"p09":{"n":"بوكس كبير","cat":"إكسسوارات","unit":"قطعة","qty":2,"min":1,"cost":5,"price":8.35,"pc":"$"},"p10":{"n":"شوربة بيست (ظرف)","cat":"مكافآت","unit":"ظرف","qty":8,"min":3,"cost":0.4167,"price":0.7,"pc":"$"},"p11":{"n":"عصارة لي باو مكافأة","cat":"مكافآت","unit":"قطعة","qty":6,"min":2,"cost":0.7083,"price":1.2,"pc":"$"},"p12":{"n":"مكافأة سائلة","cat":"مكافآت","unit":"قطعة","qty":4,"min":2,"cost":9,"price":15,"pc":"$"},"p13":{"n":"كرانشي بيسترو","cat":"مكافآت","unit":"قطعة","qty":2,"min":1,"cost":0.75,"price":1.25,"pc":"$"},"p14":{"n":"مكافأة ميمي","cat":"مكافآت","unit":"قطعة","qty":50,"min":10,"cost":0.35,"price":0.6,"pc":"$"},"p15":{"n":"حب نفس","cat":"أخرى","unit":"قطعة","qty":100,"min":15,"cost":0.37,"price":0.65,"pc":"$"},"p16":{"n":"هوت دوغ","cat":"مكافآت","unit":"قطعة","qty":5,"min":2,"cost":0.0833,"price":0.15,"pc":"$"},"p17":{"n":"مقص أظافر صغير","cat":"أدوات","unit":"قطعة","qty":5,"min":2,"cost":0.9,"price":1.5,"pc":"$"},"p18":{"n":"مقص أظافر وسط","cat":"أدوات","unit":"قطعة","qty":5,"min":2,"cost":1,"price":1.7,"pc":"$"},"p19":{"n":"مقص مع مبرد","cat":"أدوات","unit":"قطعة","qty":5,"min":2,"cost":1.1,"price":1.85,"pc":"$"},"p20":{"n":"مشط فك عقد مع مقص ومبرد","cat":"أدوات","unit":"قطعة","qty":5,"min":2,"cost":2.5,"price":4.2,"pc":"$"},"p21":{"n":"عضم تريت أبيض","cat":"مكافآت","unit":"قطعة","qty":90,"min":15,"cost":0.1222,"price":0.25,"pc":"$"},"p22":{"n":"دراي انجوي","cat":"أكل جاف","unit":"كغ","qty":15.0,"min":3.0,"cost":1.7333,"price":3.0,"pc":"$","bulk":true},"p23":{"n":"دراي ترند لاين","cat":"أكل جاف","unit":"كغ","qty":15.0,"min":3.0,"cost":2.0667,"price":3.5,"pc":"$","bulk":true},"p24":{"n":"دراي برو تشويس سمك","cat":"أكل جاف","unit":"كغ","qty":15.0,"min":3.0,"cost":2.6667,"price":4.5,"pc":"$","bulk":true},"p25":{"n":"دراي ريفلكس تشكن","cat":"أكل جاف","unit":"كغ","qty":15.0,"min":3.0,"cost":2.4,"price":4.0,"pc":"$","bulk":true},"p26":{"n":"دراي بيست موف","cat":"أكل جاف","unit":"كغ","qty":15.0,"min":3.0,"cost":2.0,"price":3.3333,"pc":"$","bulk":true},"p27":{"n":"دراي كاتس قلوب","cat":"أكل جاف","unit":"كغ","qty":15.0,"min":3.0,"cost":1.6667,"price":2.8333,"pc":"$","bulk":true},"p28":{"n":"دراي كاتس سمك","cat":"أكل جاف","unit":"كغ","qty":15.0,"min":3.0,"cost":1.6667,"price":2.8333,"pc":"$","bulk":true},"p29":{"n":"دراي كاتس ملون","cat":"أكل جاف","unit":"كغ","qty":15.0,"min":3.0,"cost":1.6667,"price":2.8333,"pc":"$","bulk":true},"p30":{"n":"دراي كاتس حبة مفتوحة","cat":"أكل جاف","unit":"كغ","qty":15.0,"min":3.0,"cost":1.8667,"price":3.1667,"pc":"$","bulk":true},"s01":{"n":"حمّام - صغير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":60000,"pc":"ل.س","svc":true},"s02":{"n":"حلاقة - صغير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":60000,"pc":"ل.س","svc":true},"s03":{"n":"تجميل كامل - صغير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":120000,"pc":"ل.س","svc":true},"s04":{"n":"حمّام - كبير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":100000,"pc":"ل.س","svc":true},"s05":{"n":"حلاقة - كبير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":100000,"pc":"ل.س","svc":true},"s06":{"n":"تجميل كامل - كبير","cat":"خدمات","unit":"خدمة","qty":0,"min":0,"cost":0,"price":200000,"pc":"ل.س","svc":true}};
+const S={products:{},sales:{},expenses:{},counts:{},draws:{},todo:{},settings:{cur:'ل.س',shop:'OH MY DOG',rate:0,rent:300,tap:[30,15,5,50],salary:{n:'',amt:0,cur:'$'},partners:[{n:'لين وعلي',pct:50,cap:0},{n:'زين وجولي',pct:50,cap:0}]}};
+let stCat='الكل',sv='list';try{sv=localStorage.getItem('omd-sv')||'list'}catch(e){}
 let db=null,loaded=false,view='home',cart={},disc=0,pay='كاش',cat='الكل',q='',sq='',month='',editId=null,recvId=null,draft={};
 const num=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US');
 let show='ل.س';try{show=localStorage.getItem('omd-show')||'ل.س'}catch(e){}
@@ -157,6 +162,15 @@ const rate=()=>+S.settings.rate||0,base=()=>S.settings.cur==='$'?'$':'ل.س';
 const conv=(n,to,r)=>{n=+n||0;r=+r||rate();const b=base();if(to===b)return n;if(!r)return null;return to==='$'?n/r:n*r};
 const cv=(n,from,to)=>{n=+n||0;if(from===to)return n;if(!rate())return 0;return to==='$'?n/rate():n*rate()};
 const PC=p=>p.pc||base(),bc=p=>cv(p.cost,PC(p),base()),bp=p=>cv(p.price,PC(p),base());
+/* selling prices: dollar prices become round pound amounts (19,188 → 20,000); prices typed in pounds stay exact */
+const nice=x=>{x=+x||0;if(x<=0)return 0;if(base()!=='ل.س')return Math.round(x*100)/100;const st=x<2000?250:x<10000?500:x<20000?1000:x<100000?2500:x<500000?5000:10000;return Math.ceil(x/st-1e-9)*st};
+const BAGS=[200,400];
+const sp=p=>PC(p)===base()?(+p.price||0):nice(bp(p));
+const bagP=(p,g)=>+p['p'+g]>0?+p['p'+g]:nice(bp(p)*g/1000);
+const ck=k=>{const[id,g]=String(k).split('|');return{id,g:+g||0}};
+const mult=g=>g?g/1000:1;
+const used=id=>sum(Object.entries(cart).filter(([k])=>ck(k).id===id),([k,l])=>l.q*mult(ck(k).g));
+const lineName=k=>{const{id,g}=ck(k);return(S.products[id]?.n||'')+(g?' · '+g+'غ':'')};
 const tdk=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const rateToday=()=>!!(S.settings.rates||{})[tdk()];
 function setRate(r){r=+r;if(!(r>0))return toast('أدخل سعراً صحيحاً');saveSettings({rate:r,rates:{...(S.settings.rates||{}),[tdk()]:r}});toast('تم حفظ سعر الصرف: '+r.toLocaleString('en-US'))}
@@ -204,7 +218,7 @@ function stats(){
   const sales=Object.values(S.sales),ex=Object.values(S.expenses),pr=list(),td=dk(Date.now()),m=mk(Date.now());
   const tS=sales.filter(s=>dk(s.t)===td),mS=sales.filter(s=>mk(s.t)===m),mE=ex.filter(e=>mk(e.t)===m),st=pr.filter(p=>!p.svc);
   return{tRev:sum(tS,s=>s.total),tProf:sum(tS,s=>s.profit),tN:tS.length,mRev:sum(mS,s=>s.total),mProf:sum(mS,s=>s.profit),mExp:sum(mE,e=>e.amt),
-    cost:sum(st,p=>p.qty*bc(p)),retail:sum(st,p=>p.qty*bp(p)),low:st.filter(p=>(+p.qty||0)<=(+p.min||0)),noPrice:pr.filter(p=>!(+p.price>0)),noCost:st.filter(p=>!(+p.cost>0)),mS,sales,pr}
+    cost:sum(st,p=>p.qty*bc(p)),retail:sum(st,p=>p.qty*sp(p)),low:st.filter(p=>(+p.qty||0)<=(+p.min||0)),noPrice:pr.filter(p=>!(+p.price>0)),noCost:st.filter(p=>!(+p.cost>0)),mS,sales,pr}
 }
 
 function home(){
@@ -247,9 +261,9 @@ function sell(){
     <div class="chips">${['الكل',...CATS].map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}</div>
     <div class="tiles" id="tiles">${tiles()}</div></div>
     <div class="card cart"><h2>الفاتورة</h2>
-      ${lines.length?lines.map(([id,l])=>`<div class="cl"><b>${esc(S.products[id]?.n)}</b>${money(l.q*l.p,false)}
-        <div class="qty"><button data-dec="${id}" aria-label="إنقاص">−</button><span class="num">${num(l.q)}</span><button data-inc="${id}" aria-label="زيادة">+</button></div>
-        <label style="display:flex;gap:6px;align-items:center">سعر (${base()})<input type="number" step="any" inputmode="decimal" data-price="${id}" value="${l.p||''}" placeholder="0"></label></div>`).join(''):'<p class="empty">اضغط على صنف لإضافته</p>'}
+      ${lines.length?lines.map(([id,l])=>`<div class="cl"><b>${esc(lineName(id))}</b>${money(l.q*l.p,false)}
+        <div class="qty"><button data-dec="${esc(id)}" aria-label="إنقاص">−</button><span class="num">${num(l.q)}</span><button data-inc="${esc(id)}" aria-label="زيادة">+</button></div>
+        <label style="display:flex;gap:6px;align-items:center">سعر (${base()})<input type="number" step="any" inputmode="decimal" data-price="${esc(id)}" value="${l.p||''}" placeholder="0"></label></div>`).join(''):'<p class="empty">اضغط على صنف لإضافته</p>'}
       <label style="margin-top:12px">حسم<input id="disc" type="number" step="any" inputmode="decimal" value="${disc||''}" placeholder="0"></label>
       <div class="seg">${['كاش','تحويل','دَين'].map(p=>`<button data-pay="${p}" class="${p===pay?'on':''}">${p}</button>`).join('')}</div>
       <div class="total"><span>المجموع</span>${money(tot)}</div>
@@ -261,36 +275,63 @@ function sell(){
 function tiles(){
   const t=q.trim(),items=list().filter(p=>(cat==='الكل'||p.cat===cat)&&(!t||String(p.n).includes(t)));
   if(!items.length)return `<p class="empty" style="grid-column:1/-1">${!Object.keys(S.products).length?'لا أصناف بعد، أضفها من «المخزون»':'لا نتائج'}</p>`;
-  return items.map(p=>{const out=!p.svc&&(+p.qty||0)<=(cart[p.id]?.q||0);return `<button class="tile" data-add="${esc(p.id)}" ${out?'disabled':''}><b>${esc(p.n)}</b><small><span>${bp(p)>0?money(bp(p)):`<span class="neg">${+p.price>0?'أدخل سعر الصرف':'بدون سعر'}</span>`}</span><span class="num">${p.svc?'خدمة':(+p.qty||0)>0?'متوفر '+num(p.qty):'نفد'}</span></small></button>`}).join('');
+  const noP=p=>`<span class="neg">${+p.price>0?'أدخل سعر الصرف':'بدون سعر'}</span>`;
+  return items.map(p=>{const left=(+p.qty||0)-used(p.id);
+    if(p.bulk)return BAGS.map(g=>{const pr=bagP(p,g);return `<button class="tile" data-add="${esc(p.id)}|${g}" ${left+1e-9<g/1000?'disabled':''}><b>${esc(p.n)} · ${g}غ</b><small><span>${pr>0?money(pr):noP(p)}</span><span class="num">${left>0?'متوفر '+num(left)+' كغ':'نفد'}</span></small></button>`}).join('');
+    return `<button class="tile" data-add="${esc(p.id)}" ${!p.svc&&left<1?'disabled':''}><b>${esc(p.n)}</b><small><span>${sp(p)>0?money(sp(p)):noP(p)}</span><span class="num">${p.svc?'خدمة':(+p.qty||0)>0?'متوفر '+num(p.qty):'نفد'}</span></small></button>`}).join('');
 }
 async function checkout(){
-  const lines=Object.entries(cart).map(([id,l])=>{const p=S.products[id]||{};return{id,n:p.n,q:l.q,p:+l.p||0,c:bc(p)}});
+  const lines=Object.entries(cart).map(([k,l])=>{const{id,g}=ck(k),p=S.products[id]||{};return{id,...(g?{g}:{}),n:lineName(k),q:l.q,p:+l.p||0,c:bc(p)*mult(g)}});
   if(!lines.length)return;if(lines.some(l=>!l.p)&&!(await ask('بعض الأصناف سعرها صفر. تسجيل البيع على أي حال؟')))return;
   const sub=sum(lines,l=>l.q*l.p),total=Math.max(0,sub-disc),profit=total-sum(lines,l=>l.q*l.c);
   const sale={t:Date.now(),items:lines,total,profit,disc,pay,r:rate()};cart={};disc=0;
   await put('sales','s'+uid(),sale);
-  for(const l of lines){const p=S.products[l.id];if(p&&!p.svc)await put('products',l.id,{...p,qty:(+p.qty||0)-l.q})}
+  await moveStock(lines,-1);
   toast('تم تسجيل البيع: '+mtxt(total));
 }
+async function moveStock(lines,sign){const by={};for(const l of lines)by[l.id]=(by[l.id]||0)+l.q*mult(l.g);
+  for(const[id,d]of Object.entries(by)){const p=S.products[id];if(p&&!p.svc)await put('products',id,{...p,qty:Math.round(((+p.qty||0)+sign*d)*1000)/1000})}}
 async function undo(id){const s=S.sales[id];if(!s||!(await ask('حذف هذه الفاتورة وإرجاع الأصناف للمخزون؟')))return;
-  await del('sales',id);for(const l of s.items||[]){const p=S.products[l.id];if(p&&!p.svc)await put('products',l.id,{...p,qty:(+p.qty||0)+l.q})}toast('تم التراجع عن الفاتورة')}
+  await del('sales',id);await moveStock(s.items||[],1);toast('تم التراجع عن الفاتورة')}
 
 function stock(){
-  const s=stats(),t=sq.trim(),items=s.pr.filter(p=>!t||String(p.n).includes(t));
+  const s=stats(),t=sq.trim(),items=s.pr.filter(p=>(stCat==='الكل'||p.cat===stCat)&&(!t||String(p.n).includes(t)));
+  const cats=['الكل',...CATS.filter(c=>s.pr.some(p=>p.cat===c))];
+  const qtxt=p=>p.svc?'خدمة':num(p.qty)+' '+esc(p.unit||'');
+  const sell=p=>p.bulk?BAGS.map(g=>`<span class="num" style="display:block">${g}غ: ${fmt(conv(bagP(p,g),show)??bagP(p,g),show)}</span>`).join('')+`<small class="muted">100غ = ${esc(mtxt(bp(p)/10))}</small>`:sp(p)>0?money(sp(p)):`<span class="neg">${+p.price>0?'أدخل سعر الصرف':'أدخل السعر'}</span>`;
+  const marg=p=>{const pr=p.bulk?bagP(p,200)/0.2:sp(p),c=bc(p);return pr>0&&c>0?Math.round((pr-c)/pr*100)+'%':'—'};
+  const acts=p=>`<div class="acts">${p.svc?'':`<button data-recv="${esc(p.id)}">استلام</button>`}<button data-edit="${esc(p.id)}">تعديل</button></div>`;
   return `<h1>المخزون: ${s.pr.length} صنف بقيمة ${esc(mtxt(s.cost))}</h1>
-  <div class="tools"><input id="sq" type="search" placeholder="ابحث في المخزون…" value="${esc(sq)}" aria-label="بحث"><button class="pri" id="newP">+ صنف جديد</button></div>
+  <div class="tools"><input id="sq" type="search" placeholder="ابحث في المخزون…" value="${esc(sq)}" aria-label="بحث"><div class="seg" style="margin:0" role="group" aria-label="طريقة العرض"><button data-sv="list" class="${sv==='list'?'on':''}">قائمة</button><button data-sv="grid" class="${sv==='grid'?'on':''}">شبكة</button></div><button class="pri" id="newP">+ صنف جديد</button></div>
   ${!s.pr.length&&loaded?`<div class="card" style="text-align:center"><p>المخزون فارغ.</p><button class="pri" id="seed">إضافة الجرد مع الأسعار (${Object.keys(SEED).length} صنف)</button></div>`:`
+  <div class="chips">${cats.map(c=>`<button data-stcat="${esc(c)}" class="${c===stCat?'on':''}">${esc(c)} <span class="num muted">${c==='الكل'?s.pr.length:s.pr.filter(p=>p.cat===c).length}</span></button>`).join('')}</div>
+  ${!items.length?'<p class="empty">لا نتائج</p>':sv==='grid'?`<div class="tiles">${items.map(p=>{const low=!p.svc&&(+p.qty||0)<=(+p.min||0);return `<div class="card sc ${low?'low':''}"><b>${esc(p.n)}</b><small class="muted">${esc(p.cat)}</small><div class="num ${low?'neg':''}">${qtxt(p)}</div><div>${sell(p)}</div><small class="muted">شراء: ${bc(p)>0?esc(mtxt(bc(p)))+(p.bulk?' / كغ':''):'—'} · هامش ${marg(p)}</small>${acts(p)}</div>`}).join('')}</div>`:`
   <div class="card scroll" style="padding:6px 14px"><table class="stack"><thead><tr><th>الصنف</th><th>الفئة</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th><th>الهامش</th><th></th></tr></thead><tbody>
-  ${items.map(p=>{const m=+p.price>0&&+p.cost>0?Math.round((p.price-p.cost)/p.price*100):null,low=!p.svc&&(+p.qty||0)<=(+p.min||0);
-    return `<tr class="${low?'low':''}"><td><b>${esc(p.n)}</b></td><td>${esc(p.cat)}</td><td class="n num ${low?'neg':''}">${p.svc?'—':num(p.qty)+' '+esc(p.unit||'')}</td><td class="n">${bc(p)>0?money(bc(p)):'<span class="muted">—</span>'}</td><td class="n">${bp(p)>0?money(bp(p)):`<span class="neg">${+p.price>0?'أدخل سعر الصرف':'أدخل السعر'}</span>`}</td><td class="n num">${m===null?'—':m+'%'}</td>
-    <td><div class="acts">${p.svc?'':`<button data-recv="${esc(p.id)}">استلام</button>`}<button data-edit="${esc(p.id)}">تعديل</button></div></td></tr>`}).join('')}
-  </tbody></table></div>`}`;
+  ${items.map(p=>{const low=!p.svc&&(+p.qty||0)<=(+p.min||0);
+    return `<tr class="${low?'low':''}"><td><b>${esc(p.n)}</b></td><td>${esc(p.cat)}</td><td class="n num ${low?'neg':''}">${p.svc?'—':qtxt(p)}</td><td class="n">${bc(p)>0?money(bc(p))+(p.bulk?'<small class="muted"> / كغ</small>':''):'<span class="muted">—</span>'}</td><td class="n">${sell(p)}</td><td class="n num">${marg(p)}</td>
+    <td>${acts(p)}</td></tr>`}).join('')}
+  </tbody></table></div>`}`}`;
 }
 function openP(id){editId=id;const p=id?S.products[id]:{cat:'أخرى',unit:'قطعة',qty:0,min:1},f=$('#pform');
   $('#pdTitle').textContent=id?'تعديل صنف':'صنف جديد';$('#pdDel').hidden=!id;
   f.cat.innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
-  for(const k of['n','cat','unit','qty','min','cost','price','pack'])f[k].value=p[k]??'';f.pc.value=PC(p);f.svc.checked=!!p.svc;$('#pd').showModal()}
+  for(const k of['n','cat','unit','qty','min','cost','price','p200','p400'])f[k].value=p[k]??'';f.pc.value=PC(p);f.svc.checked=!!p.svc;f.bulk.checked=!!p.bulk;bagHint();$('#pd').showModal()}
+function bagHint(){const f=$('#pform'),p={price:+f.price.value||0,pc:f.pc.value},b=f.bulk.checked;f.p200.closest('label').hidden=f.p400.closest('label').hidden=!b;
+  $('#bagHint').textContent=b&&p.price>0?`سعر 100غ = ${mtxt(bp(p)/10)} · تلقائياً: 200غ = ${fmt(bagP(p,200),base())}، 400غ = ${fmt(bagP(p,400),base())}`:(!b&&p.price>0&&p.pc!==base()?'سعر البيع بالليرة يُقرَّب تلقائياً: '+fmt(sp(p),base()):'');f.p200.placeholder=b&&p.price>0?bagP({...p},200):'';f.p400.placeholder=b&&p.price>0?bagP({...p},400):''}
+$('#pform').addEventListener('input',bagHint);
 async function seed(){for(const[id,o]of Object.entries(SEED))await put('products',id,{...o});toast('تمت إضافة الجرد مع الأسعار')}
+
+const TODO_SEED=['ختامة أكياس (لإغلاق أكياس 200 و400غ)','ميزان رقمي دقيق للتعبئة','أكياس 200 و400غ مطبوع عليها شعار المحل','ملصقات أسعار وطابعة ملصقات','مجفف شعر للحيوانات (بلوَر)','طاولة تجميل قابلة للتعديل','حوض حمّام مرتفع للكلاب','رفوف عرض للأكل والإكسسوارات','بطاقة ولاء: الحمّام العاشر مجاني','حساب واتساب بزنس وإنستغرام للمحل'];
+async function seedTodo(){let i=0;for(const n of TODO_SEED)await put('todo','t'+uid()+(i++),{n,amt:0,done:false,t:Date.now()+i});toast('تمت إضافة الاقتراحات')}
+function todo(){
+  const all=Object.entries(S.todo).sort((a,b)=>(a[1].done-b[1].done)||(a[1].t-b[1].t)),open=all.filter(([,o])=>!o.done),need=sum(open,([,o])=>o.amt);
+  return `<h1>قائمة التحسينات: ${open.length} بند${need?' · المطلوب '+esc(mtxt(need)):''}</h1>
+  <form class="card form" id="tform" style="margin-bottom:14px">
+    <label style="grid-column:1/-1">ماذا نحتاج؟<input name="n" required placeholder="مثال: ختامة أكياس"></label>
+    <label>الكلفة التقديرية<span style="display:flex;gap:6px"><input name="amt" type="number" step="any" inputmode="decimal" placeholder="اختياري">${curSel('ac')}</span></label>
+    <div style="display:flex;align-items:end"><button class="pri" style="width:100%">إضافة</button></div></form>
+  <div class="card">${all.length?all.map(([id,o])=>`<div class="row" style="${o.done?'opacity:.55':''}"><label style="display:flex;gap:10px;align-items:center;flex:1;color:var(--ink);margin:0"><button type="button" data-tdone="${esc(id)}" aria-label="${o.done?'إلغاء الإنجاز':'تم'}" style="min-height:34px;min-width:34px;padding:0">${o.done?'✓':''}</button><span style="${o.done?'text-decoration:line-through':''}">${esc(o.n)}</span></label>${o.amt?money(o.amt):''}<button class="warn" data-tdel="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">حذف</button></div>`).join(''):`<p class="empty">لا بنود بعد</p><div style="text-align:center"><button id="tseed">إضافة اقتراحات للمحل</button></div>`}</div>`;
+}
 
 function expenses(){
   const ex=Object.entries(S.expenses).filter(([,e])=>mk(e.t)===month).sort((a,b)=>b[1].t-a[1].t),tot=sum(ex,([,e])=>e.amt);
@@ -403,11 +444,11 @@ function render(){
   $('#dateLine').textContent=new Date().toLocaleDateString('ar-SY-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   const a=document.activeElement,fid=a&&a.id,pos=a&&a.selectionStart;
-  $('#view').innerHTML=({home,sell,stock,expenses,count,partners,prefs})[view]();
+  $('#view').innerHTML=({home,sell,stock,expenses,count,partners,todo,prefs})[view]();
   const c=$('#chart');if(c){ro.disconnect();ro.observe(c);drawChart()}
   if(fid&&document.getElementById(fid)&&a.tagName==='INPUT'){const el=document.getElementById(fid);el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}
 }
-function route(){const h=location.hash.slice(1);view=['home','sell','stock','expenses','count','partners','prefs'].includes(h)?h:'home';render();scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);view=['home','sell','stock','expenses','count','partners','todo','prefs'].includes(h)?h:'home';render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 
 const V=$('#view');let pending=false;
@@ -416,13 +457,18 @@ function soft(){if(busy())pending=true;else{pending=false;render()}}
 V.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy()){pending=false;render()}},0));
 V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.id==='sbOut')return signOut();
   if(d.cat){cat=d.cat;render()}
-  else if(d.add){const p=S.products[d.add],l=cart[d.add]||{q:0,p:Math.round(bp(p)*100)/100};l.q++;cart[d.add]=l;render()}
-  else if(d.inc){const p=S.products[d.inc];if(p.svc||cart[d.inc].q<(+p.qty||0))cart[d.inc].q++;render()}
+  else if(d.add){const{id,g}=ck(d.add),p=S.products[id],l=cart[d.add]||{q:0,p:g?bagP(p,g):sp(p)};l.q++;cart[d.add]=l;render()}
+  else if(d.inc){const{id,g}=ck(d.inc),p=S.products[id];if(p.svc||used(id)+mult(g)<=(+p.qty||0)+1e-9)cart[d.inc].q++;render()}
+  else if(d.stcat){stCat=d.stcat;render()}
+  else if(d.sv){sv=d.sv;try{localStorage.setItem('omd-sv',sv)}catch(x){}render()}
+  else if(d.tdone){const o=S.todo[d.tdone];put('todo',d.tdone,{...o,done:!o.done})}
+  else if(d.tdel)ask('حذف هذا البند؟').then(y=>y&&del('todo',d.tdel));
+  else if(b.id==='tseed')seedTodo();
   else if(d.dec){if(--cart[d.dec].q<=0)delete cart[d.dec];render()}
   else if(d.pay){pay=d.pay;render()}
   else if(d.undo)undo(d.undo);
   else if(d.edit)openP(d.edit);
-  else if(d.recv){recvId=d.recv;const p=S.products[recvId];$('#rdTitle').textContent='استلام: '+p.n;$('#rform').reset();$('#rform').c.value=p.cost||'';$('#rform').rc.value=PC(p);$('#big').hidden=!(+p.pack>0);$('#bigHint').textContent=+p.pack>0?`أو استلم بالكيس الكبير: يُقسَّم تلقائياً إلى أكياس ${p.pack}غ، والسعر أعلاه يصبح سعر الكيس الكبير.`:'';$('#rd').showModal()}
+  else if(d.recv){recvId=d.recv;const p=S.products[recvId];$('#rdTitle').textContent='استلام: '+p.n;$('#rform').reset();$('#rform').c.value=p.cost||'';$('#rform').rc.value=PC(p);$('#big').hidden=!p.bulk;$('#bigHint').textContent=p.bulk?'أو استلم بالكيس الكبير (شوال): أدخل عددها ووزنها، والسعر أعلاه يصبح سعر الشوال الواحد.':'';$('#rd').showModal()}
   else if(d.delx)ask('حذف هذا المصروف؟').then(y=>y&&del('expenses',d.delx));
   else if(d.deld)ask('حذف هذا السحب؟').then(y=>y&&del('draws',d.deld));
   else if(b.id==='saveCnt')saveCount();
@@ -448,18 +494,19 @@ V.addEventListener('change',e=>{const t=e.target;
 });
 V.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='rtform'){setRate(f.r.value);return}
+  if(f.id==='tform'){const amt=f.amt.value===''?0:toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');const n=f.n.value.trim();if(!n)return;put('todo','t'+uid(),{n,amt,done:false,t:Date.now()});toast('أُضيف البند')}
   if(f.id==='eform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;const[y,m,d]=f.d.value.split('-').map(Number),now=new Date(),t=new Date(y,m-1,d,now.getHours(),now.getMinutes()).getTime();put('expenses','e'+uid(),{t,cat:f.cat.value,amt,note:f.note.value.trim(),r:rate()});toast('تمت إضافة المصروف')}
   if(f.id==='sform'){const r=+f.rate.value||0;saveSettings({shop:f.shop.value.trim()||'OH MY DOG',cur:f.cur.value,rent:+f.rent.value||0,...(r&&r!==rate()?{rate:r,rates:{...(S.settings.rates||{}),[tdk()]:r}}:{})});toast('تم الحفظ')}
   if(f.id==='dform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;const[y,m,d]=f.d.value.split('-').map(Number);put('draws','d'+uid(),{t:new Date(y,m-1,d,12).getTime(),p:+f.p.value,amt,note:f.note.value.trim(),r:rate()});toast('تم تسجيل السحب')}
   if(f.id==='pfm'){const P=(S.settings.partners||[]).map((p,i)=>({n:f['n'+i].value.trim()||p.n,pct:+f['pct'+i].value||0,cap:+f['cap'+i].value||0})),sp=[0,1,2,3].map(i=>+f['s'+i].value||0);
     if(Math.round(sum(sp,x=>x))!==100)return toast('مجموع نسب التوزيع يجب أن يساوي 100%');if(Math.round(sum(P,p=>p.pct))!==100)return toast('مجموع نسب الشركاء يجب أن يساوي 100%');saveSettings({partners:P,tap:sp,salary:{n:f.sn.value.trim(),amt:+f.sa.value||0,cur:f.sc.value}});toast('تم الحفظ')}
 });
-$('#pform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={n:f.n.value.trim(),cat:f.cat.value,unit:f.unit.value.trim(),qty:+f.qty.value||0,min:+f.min.value||0,cost:+f.cost.value||0,price:+f.price.value||0,pc:f.pc.value,svc:f.svc.checked,...(+f.pack.value>0?{pack:+f.pack.value}:{pack:0})};
+$('#pform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={n:f.n.value.trim(),cat:f.cat.value,unit:f.unit.value.trim(),qty:+f.qty.value||0,min:+f.min.value||0,cost:+f.cost.value||0,price:+f.price.value||0,pc:f.pc.value,svc:f.svc.checked,bulk:f.bulk.checked,...(f.bulk.checked?{unit:'كغ',p200:+f.p200.value||0,p400:+f.p400.value||0}:{})};
   if(!o.n)return;put('products',editId||'p'+uid(),o);$('#pd').close();toast('تم حفظ الصنف')});
 $('#pdCancel').onclick=()=>$('#pd').close();
-$('#pdDel').onclick=async()=>{const id=editId;$('#pd').close();if(await ask('حذف «'+S.products[id].n+'» نهائياً؟')){delete cart[id];del('products',id)}};
-$('#rform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,p=S.products[recvId],per=+p.pack>0&&+f.sn.value>0&&+f.sk.value>0?Math.floor(+f.sk.value*1000/p.pack):0,qn=per?per*(+f.sn.value):+f.q.value||0,c0=f.c.value===''?+p.cost||0:cv(f.c.value,f.rc.value,PC(p)),c=per&&f.c.value!==''?c0/per:c0,old=Math.max(0,+p.qty||0);if(qn<=0)return;if(f.c.value!==''&&f.rc.value!==PC(p)&&!rate())return toast('أدخل سعر الصرف أولاً');
-  if(per)toast(`${f.sn.value} كيس كبير = ${qn} كيس ${p.pack}غ`);const cost=old+qn>0?((old*(+p.cost||0))+qn*c)/(old+qn):c;put('products',recvId,{...p,qty:(+p.qty||0)+qn,cost:Math.round(cost*100)/100});$('#rd').close();setTimeout(()=>toast('أُضيفت '+qn+' '+(p.unit||'')+' إلى المخزون'),per?1200:0)});
+$('#pdDel').onclick=async()=>{const id=editId;$('#pd').close();if(await ask('حذف «'+S.products[id].n+'» نهائياً؟')){for(const k in cart)if(ck(k).id===id)delete cart[k];del('products',id)}};
+$('#rform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,p=S.products[recvId],per=p.bulk&&+f.sn.value>0&&+f.sk.value>0?+f.sk.value:0,qn=per?per*(+f.sn.value):+f.q.value||0,c0=f.c.value===''?+p.cost||0:cv(f.c.value,f.rc.value,PC(p)),c=per&&f.c.value!==''?c0/per:c0,old=Math.max(0,+p.qty||0);if(qn<=0)return;if(f.c.value!==''&&f.rc.value!==PC(p)&&!rate())return toast('أدخل سعر الصرف أولاً');
+  if(per)toast(`${f.sn.value} شوال × ${per} كغ = ${qn} كغ`);const cost=old+qn>0?((old*(+p.cost||0))+qn*c)/(old+qn):c;put('products',recvId,{...p,qty:(+p.qty||0)+qn,cost:Math.round(cost*100)/100});$('#rd').close();setTimeout(()=>toast('أُضيفت '+qn+' '+(p.unit||'')+' إلى المخزون'),per?1200:0)});
 $('#rdCancel').onclick=()=>$('#rd').close();
 
 /* Supabase: one row per document in table docs(path,col,data). Mimics the collection/doc/onSnapshot API used above. */
@@ -518,7 +565,7 @@ async function init(){
   if(!db){loadLocal();loaded=true;setStatus('محفوظ على هذا الجهاز');render();return}
   setStatus('جارٍ المزامنة…');let got=0;
   const timer=setTimeout(()=>setStatus('تعذّر الوصول للبيانات بعد'),10000);
-  const done=()=>{if(++got>=6){loaded=true;clearTimeout(timer);setStatus('متزامن')}};
+  const done=()=>{if(++got>=7){loaded=true;clearTimeout(timer);setStatus('متزامن')}};
   const seen=new Set();
   const sub=(ref,key,tag)=>ref.onSnapshot(s=>{
     if(key)S[key]=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data()}]));else if(s.exists)S.settings={...S.settings,...s.data()};
@@ -530,6 +577,7 @@ async function init(){
   sub(db.doc('meta/settings'),null,'m');
   sub(db.collection('counts').orderBy('t','desc').limit(200),'counts','c');
   sub(db.collection('draws').orderBy('t','desc').limit(500),'draws','d');
+  sub(db.collection('todo'),'todo','t');
 }
 init();
 }

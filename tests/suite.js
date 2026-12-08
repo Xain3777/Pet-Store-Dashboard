@@ -71,7 +71,7 @@ await go(p,'#sell');ok((await txt(p,'#tiles')).includes('لا أصناف بعد'
 cur='2 seed inventory';
 await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(400);
 eq(await p.$$eval('#view tbody tr',r=>r.length),36,'36 priced items + services seeded');
-{const pr=(await S(p)).products;eq(Object.keys(pr).length,36,'36 items persisted');eq(pr.p22.pack,300,'seed keeps 300g pack');eq(pr.p07.pc,'$','seed keeps $ prices');eq(pr.s06.price,200000,'seed has service prices')}
+{const pr=(await S(p)).products;eq(Object.keys(pr).length,36,'36 items persisted');eq(pr.p22.bulk,true,'seed dry food sold by kg');eq(pr.p22.qty,15,'seed dry food 15 kg');eq(pr.p07.pc,'$','seed keeps $ prices');eq(pr.s06.price,200000,'seed has service prices')}
 // reset to the original zero-price fixture so the rest of the suite is deterministic
 await p.evaluate(F=>{const st=JSON.parse(localStorage.getItem('omd-v1'));st.products={};F.forEach((r,i)=>st.products['p'+String(i+1).padStart(2,'0')]={n:r[0],cat:r[1],qty:r[2],unit:r[3],min:r[4],cost:0,price:0});localStorage.setItem('omd-v1',JSON.stringify(st))},[['عطر','عناية',5,'عبوة',2],['بودرة','عناية',5,'عبوة',2],['شامبو','عناية',5,'عبوة',2],['شنتة قطط','إكسسوارات',2,'قطعة',1],['ليتر بوكس','رمل وفضلات',5,'قطعة',2],['رمل (مجرود)','رمل وفضلات',30,'مجرود',10],['بوكس صغير','إكسسوارات',5,'قطعة',2],['بوكس وسط','إكسسوارات',5,'قطعة',2],['بوكس كبير','إكسسوارات',2,'قطعة',1],['شوربة بيست (ظرف)','مكافآت',8,'ظرف',3],['عصارة لي باو مكافأة','مكافآت',6,'قطعة',2],['مكافأة سائلة','مكافآت',4,'قطعة',2],['كرانشي بيسترو','مكافآت',2,'قطعة',1],['مكافأة ميمي','مكافآت',50,'قطعة',10],['حب نفس (علبة)','أخرى',1,'علبة',1],['هوت دوغ','مكافآت',5,'قطعة',2],['مقص صغير','أدوات',5,'قطعة',2],['مقص وسط','أدوات',5,'قطعة',2],['مقص مع مبرد','أدوات',5,'قطعة',2],['مشط فك مع مقص ومبرد','أدوات',5,'قطعة',2],['عضم تريت 500غ','مكافآت',2,'قطعة',1],['دراي انجوي','أكل جاف',1,'كيس',1],['دراي ترند لاين','أكل جاف',1,'كيس',1],['دراي بروشويس سمك','أكل جاف',1,'كيس',1],['دراي ريفلكس تشكن','أكل جاف',1,'كيس',1],['دراي بيست موف','أكل جاف',1,'كيس',1],['دراي كاتس قلوب','أكل جاف',1,'كيس',1],['دراي كاتس سمك','أكل جاف',1,'كيس',1],['دراي كاتس ملون','أكل جاف',1,'كيس',1],['دراي كاتس حبة مفتوحة','أكل جاف',1,'كيس',1]]);
 await p.reload();await p.waitForTimeout(250);await go(p,'#stock');
@@ -247,12 +247,34 @@ await p.fill('#pfm [name=sa]','100');await p.selectOption('#pfm [name=sc]','$');
 eq((await S(p)).settings.salary.amt,100,'salary saved');
 await go(p,'#home');let hv=await txt(p,'#view');ok(!hv.includes('حدّد راتب'),'reminder cleared');
 ok(hv.includes('راتب لين 1,200,000'),'salary $100 = 1,200,000 in opex breakdown');ok(hv.includes('إيجار 3,000,000'),'rent 250$ = 3,000,000');
-await go(p,'#stock');await p.click('[data-edit=p22]');await p.fill('#pform [name=pack]','300');await p.fill('#pform [name=unit]','كيس 300غ');await p.fill('#pform [name=qty]','0');await p.click('#pform button.pri');await p.waitForTimeout(100);
-eq((await S(p)).products.p22.pack,300,'pack size saved');
-await p.click('[data-recv=p22]');ok(await p.isVisible('#big'),'big-sack section shown for packed item');
-await p.fill('#rform [name=sn]','2');await p.fill('#rform [name=sk]','3');await p.fill('#rform [name=c]','100000');await p.click('#rform button.pri');await p.waitForTimeout(150);
-pr=(await S(p)).products.p22;eq(pr.qty,20,'2 sacks × 3kg = 20 bags of 300g');near(pr.cost,10000,'cost per bag 100,000/10');
-await p.click('[data-recv=p01]');ok(await p.isHidden('#big'),'big-sack hidden for normal item');await p.click('#rdCancel');
+await go(p,'#stock');await p.click('[data-edit=p22]');await p.check('#pform [name=bulk]');await p.fill('#pform [name=qty]','0');await p.fill('#pform [name=price]','50000');await p.selectOption('#pform [name=pc]','ل.س');
+ok((await txt(p,'#bagHint')).includes('5,000'),'hint shows price per 100g');await p.click('#pform button.pri');await p.waitForTimeout(100);
+eq((await S(p)).products.p22.bulk,true,'bulk saved');eq((await S(p)).products.p22.unit,'كغ','unit becomes kg');
+await p.click('[data-recv=p22]');ok(await p.isVisible('#big'),'big-sack section shown for bulk item');
+await p.fill('#rform [name=sn]','2');await p.fill('#rform [name=sk]','15');await p.fill('#rform [name=c]','300000');await p.click('#rform button.pri');await p.waitForTimeout(150);
+pr=(await S(p)).products.p22;eq(pr.qty,30,'2 sacks × 15kg = 30 kg');near(pr.cost,20000,'cost per kg 300,000/15');
+await go(p,'#sell');await p.fill('#q','');ok(await p.isVisible('[data-add="p22|200"]')&&await p.isVisible('[data-add="p22|400"]'),'200g and 400g tiles');
+await p.click('[data-add="p22|200"]');eq(await p.inputValue('[data-price="p22|200"]'),'10000','200g = 2×5,000');
+await p.click('[data-add="p22|400"]');eq(await p.inputValue('[data-price="p22|400"]'),'20000','400g = 4×5,000');
+await p.click('[data-inc="p22|400"]');await p.click('#checkout');await p.waitForTimeout(250);
+eq((await S(p)).products.p22.qty,29,'stock 30 − 0.2 − 0.8 kg');
+const ls=Object.values((await S(p)).sales).sort((a,b)=>b.t-a.t)[0];eq(ls.total,50000,'bag sale total');ok(ls.items.some(l=>l.g===400&&l.n.includes('400غ')),'bag size on sale line');
+await p.click('[data-undo]');await yes(p);eq((await S(p)).products.p22.qty,30,'undo restores kg');
+await go(p,'#stock');await p.click('[data-edit=p22]');await p.fill('#pform [name=p200]','12000');await p.click('#pform button.pri');await p.waitForTimeout(100);
+await go(p,'#sell');await p.click('[data-add="p22|200"]');eq(await p.inputValue('[data-price="p22|200"]'),'12000','manual 200g price wins');await p.click('#clear');
+// rounding of $ prices
+await go(p,'#stock');await p.click('[data-edit=p02]');await p.selectOption('#pform [name=pc]','$');await p.fill('#pform [name=price]','1.6');await p.click('#pform button.pri');await p.waitForTimeout(100);
+await go(p,'#sell');await p.click('[data-add=p02]');eq(await p.inputValue('[data-price=p02]'),'20000','$1.6×12000=19,200 → 20,000');await p.click('#clear');
+// storage categories & grid
+await go(p,'#stock');await p.click('[data-stcat="أكل جاف"]');ok((await p.$$('#view tbody tr')).length>=1&&!(await txt(p,'#view tbody')).includes('مقص'),'category filter');
+await p.click('[data-sv=grid]');ok((await p.$$('#view .sc')).length>=1,'grid view');await p.click('[data-sv=list]');await p.click('[data-stcat="الكل"]');
+// improvements list
+await go(p,'#todo');await p.click('#tseed');await p.waitForTimeout(200);ok((await txt(p,'#view')).includes('ختامة أكياس'),'suggestions added');
+await p.fill('#tform [name=n]','لافتة جديدة');await p.fill('#tform [name=amt]','500000');await p.click('#tform button.pri');await p.waitForTimeout(100);
+ok((await txt(p,'h1')).includes('11 بند'),'11 items');const tid=Object.entries((await S(p)).todo).find(([,o])=>o.n==='لافتة جديدة')[0];
+await p.click(`[data-tdone="${tid}"]`);await p.waitForTimeout(100);eq((await S(p)).todo[tid].done,true,'marked done');ok((await txt(p,'h1')).includes('10 بند'),'open count drops');
+
+await go(p,'#stock');await p.click('[data-recv=p01]');ok(await p.isHidden('#big'),'big-sack hidden for normal item');await p.click('#rdCancel');
 
 // ================= MOBILE + DARK =================
 cur='15 mobile 360px & dark theme';
