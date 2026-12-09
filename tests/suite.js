@@ -420,7 +420,7 @@ cur='20 pieces entry';
 await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
 await p.click('#rateP');await p.fill('#xform [name=r]','15350');await p.click('#xform button.pri');await p.waitForTimeout(100);
 await p.click('#newP');ok(await p.isHidden('#qpL'),'pieces field hidden until pieces-per-box set');
-await p.fill('#pform [name=n]','مكافأة تجربة');await p.fill('#pform [name=unit]','كيس');await p.selectOption('#pform [name=pc]','$');await p.fill('#pform [name=cost]','10');await p.fill('#pform [name=per]','90');
+await p.fill('#pform [name=n]','مكافأة تجربة');await p.selectOption('#pform [name=unit]','كيس');ok((await txt(p,'#lCost')).includes('لكل كيس'),'cost label follows unit');await p.selectOption('#pform [name=pc]','$');await p.fill('#pform [name=cost]','10');await p.fill('#pform [name=per]','90');
 ok(await p.isVisible('#qpL'),'pieces field shown');await p.fill('#pform [name=qp]','270');eq(await p.inputValue('#pform [name=qty]'),'3','270 pieces = 3 bags');
 const h=await txt(p,'#bagHint');ok(h.includes('1,706')&&h.includes('3,500')&&h.includes('270 قطعة'),'hint: cost/piece, sell/piece, total pieces: '+h);
 await p.fill('#pform [name=qty]','2');eq(await p.inputValue('#pform [name=qp]'),'180','2 bags = 180 pieces');
@@ -451,6 +451,19 @@ await p.click(`[data-recv=${id}]`);eq(await p.inputValue('#rform [name=rc]'),'$'
 eq((await S(p)).products[id].price,50000,'manual price kept on receive');
 // back to automatic: clear price → auto at 50%
 await p.click(`[data-edit=${id}]`);await p.fill('#pform [name=price]','');await p.fill('#pform [name=mk]','50');eq(await p.inputValue('#pform [name=price]'),'60000','auto again: 2.5$ +50% = 57,563 → 60,000');
+ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
+cur='22 unit dropdown';
+{let p=await open();await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(200);
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
+await p.click('#newP');const opts=await p.$$eval('#pform [name=unit] option',o=>o.map(x=>x.textContent));ok(['قطعة','كيس','علبة','عبوة','ظرف','كيلو','خدمة'].every(u=>opts.includes(u)),'preset units');
+eq(await p.inputValue('#pform [name=unit]'),'قطعة','default قطعة');
+await p.check('#pform [name=bulk]');eq(await p.inputValue('#pform [name=unit]'),'كغ','bulk forces kilo');ok(await p.isDisabled('#pform [name=unit]'),'unit locked for bulk');ok((await txt(p,'#lCost')).includes('لكل كيلو'),'label per kilo');
+await p.uncheck('#pform [name=bulk]');eq(await p.inputValue('#pform [name=unit]'),'قطعة','unchecking returns to قطعة');
+await p.check('#pform [name=svc]');eq(await p.inputValue('#pform [name=unit]'),'خدمة','service unit');await p.uncheck('#pform [name=svc]');
+await p.selectOption('#pform [name=unit]','علبة');await p.fill('#pform [name=n]','علبة تجربة');await p.click('#pform button.pri');await p.waitForTimeout(100);
+eq(Object.values((await S(p)).products).find(v=>v.n==='علبة تجربة').unit,'علبة','unit saved');
+await p.click('[data-edit=p22]');eq(await p.inputValue('#pform [name=unit]'),'كغ','existing dry food shows كيلو');await p.click('#pdCancel');
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
 
 await b.close();
