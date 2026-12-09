@@ -106,9 +106,9 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
     <label>الوحدة<input name="unit" placeholder="قطعة، كيس، كغ"></label>
     <label>الكمية الحالية<input name="qty" type="number" step="any" inputmode="decimal"></label>
     <label>حد إعادة الطلب<input name="min" type="number" step="any" inputmode="decimal"></label>
-    <label>سعر الشراء (للوحدة)<input name="cost" type="number" step="any" inputmode="decimal"></label>
-    <label>سعر البيع (للوحدة)<input name="price" type="number" step="any" inputmode="decimal"></label>
-    <label>عملة السعرين (بالدولار يتحدّث سعر الليرة تلقائياً)<select name="pc"><option>ل.س</option><option>$</option></select></label>
+    <label>سعر الشراء (للوحدة)<span style="display:flex;gap:6px;margin-top:4px"><input name="cost" type="number" step="any" inputmode="decimal" style="margin:0"><select name="cc" aria-label="العملة" style="width:auto;flex:none;margin:0"><option>ل.س</option><option>$</option></select></span></label>
+    <label>نسبة الربح لهذا الصنف (%)<input name="mk" type="number" step="any" inputmode="decimal"></label>
+    <label style="grid-column:1/-1">سعر البيع (للوحدة)<span style="display:flex;gap:6px;margin-top:4px"><input name="price" type="number" step="any" inputmode="decimal" style="margin:0"><select name="pc" aria-label="العملة" style="width:auto;flex:none;margin:0"><option>ل.س</option><option>$</option></select></span><small class="muted" id="mkHint" style="display:block;margin-top:4px"></small></label>
     <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;color:var(--ink)"><input name="bulk" type="checkbox" style="width:20px;min-height:20px;margin:0">أكل فرط بالكيلو: الكمية والأسعار للكيلو، ويُباع بأكياس 200غ و400غ</label>
     <label>سعر كيس 200غ (ل.س، اتركه فارغاً للتلقائي)<input name="p200" type="number" step="any" inputmode="decimal"></label>
     <label>سعر كيس 400غ (ل.س، اتركه فارغاً للتلقائي)<input name="p400" type="number" step="any" inputmode="decimal"></label>
@@ -175,11 +175,14 @@ let show='ل.س';try{show=localStorage.getItem('omd-show')||'ل.س'}catch(e){}
 const rate=()=>+S.settings.rate||0,base=()=>S.settings.cur==='$'?'$':'ل.س';
 const conv=(n,to,r)=>{n=+n||0;r=+r||rate();const b=base();if(to===b)return n;if(!r)return null;return to==='$'?n/r:n*r};
 const cv=(n,from,to)=>{n=+n||0;if(from===to)return n;if(!rate())return 0;return to==='$'?n/rate():n*rate()};
-const PC=p=>p.pc||base(),bc=p=>cv(p.cost,PC(p),base()),bp=p=>cv(p.price,PC(p),base());
+const PC=p=>p.pc||base(),CC=p=>p.cc||PC(p),bc=p=>cv(p.cost,CC(p),base()),bp=p=>cv(p.price,PC(p),base());
 /* selling prices: dollar prices become round pound amounts (19,188 → 20,000); prices typed in pounds stay exact */
 const nice=x=>{x=+x||0;if(x<=0)return 0;if(base()!=='ل.س')return Math.round(x*100)/100;const st=x<2000?250:x<10000?500:x<20000?1000:x<100000?2500:x<500000?5000:10000;return Math.ceil(x/st-1e-9)*st};
 const BAGS=[200,400];
-const mkp=()=>S.settings.mk??100,autoP=c=>Math.round((+c||0)*(1+mkp()/100)*10000)/10000;
+const mkp=()=>S.settings.mk??100,mkOf=p=>p.mk!==undefined&&p.mk!==null&&p.mk!==''?+p.mk:mkp();
+/* automatic selling price in the item's selling currency: cost converted, plus the item's profit %; pound prices rounded */
+const autoPrice=(p,cost=p.cost)=>{const c=cv(cost,CC(p),PC(p)),v=c*(1+mkOf(p)/100);return PC(p)==='ل.س'&&base()==='ل.س'?nice(v):Math.round(v*10000)/10000};
+const isAuto=p=>!(+p.price>0)||(+p.cost>0&&Math.abs(autoPrice(p)-(+p.price||0))<=Math.max(1e-3,(+p.price||0)*1e-6));
 const sp=p=>PC(p)===base()?(+p.price||0):nice(bp(p));
 const bagP=(p,g)=>+p['p'+g]>0?+p['p'+g]:nice(bp(p)*g/1000);
 const ck=k=>{const[id,v]=String(k).split('|'),p=S.products[id]||{},pc=v==='p',g=pc?0:+v||0;return{id,g,pc,m:pc?1/(+p.per||1):g?g/1000:1}};
@@ -338,10 +341,11 @@ function stock(){
 function openP(id){editId=id;const p=id?S.products[id]:{cat:'أخرى',unit:'قطعة',qty:0,min:1},f=$('#pform');
   $('#pdTitle').textContent=id?'تعديل صنف':'صنف جديد';$('#pdDel').hidden=!id;
   f.cat.innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
-  for(const k of['n','cat','unit','qty','min','cost','price','p200','p400','per','pp'])f[k].value=p[k]??'';f.pc.value=PC(p);f.svc.checked=!!p.svc;f.bulk.checked=!!p.bulk;f.qp.value=+p.per>0?Math.round((+p.qty||0)*p.per):'';f.price.dataset.auto=!(+p.price>0)||Math.abs(autoP(p.cost)-p.price)<1e-6?'1':'';bagHint();$('#pd').showModal()}
-function bagHint(){const f=$('#pform'),p={price:+f.price.value||0,pc:f.pc.value},b=f.bulk.checked;f.p200.closest('label').hidden=f.p400.closest('label').hidden=!b;
-  $('#bagHint').textContent=b&&p.price>0?`سعر 100غ = ${mtxt(bp(p)/10)} · تلقائياً: 200غ = ${fmt(bagP(p,200),base())}، 400غ = ${fmt(bagP(p,400),base())}`:(!b&&p.price>0&&p.pc!==base()?'سعر البيع بالليرة يُقرَّب تلقائياً: '+fmt(sp(p),base()):'');const per=+f.per.value;$('#qpL').hidden=!(per>0);if(per>0&&p.price>0)$('#bagHint').textContent=`${+f.cost.value>0?'كلفة القطعة = '+fmt(cv(f.cost.value,p.pc,base())/per,base())+' · ':''}سعر بيع القطعة تلقائياً = ${fmt(nice(bp(p)/per),base())}${+f.qty.value>0?' · المجموع '+Math.round(+f.qty.value*per)+' قطعة':''}`;f.pp.placeholder=per>0&&p.price>0?nice(bp(p)/per):'';f.p200.placeholder=b&&p.price>0?bagP({...p},200):'';f.p400.placeholder=b&&p.price>0?bagP({...p},400):''}
-$('#pform').addEventListener('input',e=>{const f=$('#pform');if(e.target===f.price)f.price.dataset.auto='';const per=+f.per.value;if(per>0){if(e.target===f.qp)f.qty.value=f.qp.value===''?'':Math.round(+f.qp.value/per*1e6)/1e6;else if(e.target===f.qty||e.target===f.per)f.qp.value=f.qty.value===''?'':Math.round(+f.qty.value*per)}if(e.target===f.cost&&(f.price.value===''||f.price.dataset.auto==='1')){f.price.value=+f.cost.value>0?autoP(f.cost.value):'';f.price.dataset.auto='1'}bagHint()});
+  for(const k of['n','cat','unit','qty','min','cost','price','p200','p400','per','pp'])f[k].value=p[k]??'';f.pc.value=PC(p);f.cc.value=CC(p);f.pc.dataset.prev=f.pc.value;f.mk.value=p.mk??'';f.mk.placeholder=mkp()+' (الافتراضي)';f.svc.checked=!!p.svc;f.bulk.checked=!!p.bulk;f.qp.value=+p.per>0?Math.round((+p.qty||0)*p.per):'';f.price.dataset.auto=isAuto(p)?'1':'';bagHint();$('#pd').showModal()}
+function mkHint(){const f=$('#pform'),c=cv(f.cost.value,f.cc.value,base()),pr=cv(f.price.value,f.pc.value,base());$('#mkHint').textContent=c>0&&pr>0?`الربح بهذا السعر: ${Math.round((pr-c)/c*100)}% (${fmt(pr-c,base())} للوحدة)${f.price.dataset.auto==='1'?' · تلقائي':' · سعر يدوي'}`:(+f.cost.value>0&&f.cc.value!==f.pc.value&&!rate()?'أدخل سعر الصرف لتحويل العملة':'')}
+function bagHint(){mkHint();const f=$('#pform'),p={price:+f.price.value||0,pc:f.pc.value},b=f.bulk.checked;f.p200.closest('label').hidden=f.p400.closest('label').hidden=!b;
+  $('#bagHint').textContent=b&&p.price>0?`سعر 100غ = ${mtxt(bp(p)/10)} · تلقائياً: 200غ = ${fmt(bagP(p,200),base())}، 400غ = ${fmt(bagP(p,400),base())}`:(!b&&p.price>0&&p.pc!==base()?'سعر البيع بالليرة يُقرَّب تلقائياً: '+fmt(sp(p),base()):'');const per=+f.per.value;$('#qpL').hidden=!(per>0);if(per>0&&p.price>0)$('#bagHint').textContent=`${+f.cost.value>0?'كلفة القطعة = '+fmt(cv(f.cost.value,f.cc.value,base())/per,base())+' · ':''}سعر بيع القطعة تلقائياً = ${fmt(nice(bp(p)/per),base())}${+f.qty.value>0?' · المجموع '+Math.round(+f.qty.value*per)+' قطعة':''}`;f.pp.placeholder=per>0&&p.price>0?nice(bp(p)/per):'';f.p200.placeholder=b&&p.price>0?bagP({...p},200):'';f.p400.placeholder=b&&p.price>0?bagP({...p},400):''}
+$('#pform').addEventListener('input',e=>{const f=$('#pform');if(e.target===f.pc){if(f.cc.value===f.pc.dataset.prev)f.cc.value=f.pc.value;f.pc.dataset.prev=f.pc.value}if(e.target===f.price)f.price.dataset.auto='';const per=+f.per.value;if(per>0){if(e.target===f.qp)f.qty.value=f.qp.value===''?'':Math.round(+f.qp.value/per*1e6)/1e6;else if(e.target===f.qty||e.target===f.per)f.qp.value=f.qty.value===''?'':Math.round(+f.qty.value*per)}if([f.cost,f.cc,f.pc,f.mk].includes(e.target)&&(f.price.value===''||f.price.dataset.auto==='1')){const q={cost:+f.cost.value||0,cc:f.cc.value,pc:f.pc.value,mk:f.mk.value};f.price.value=q.cost>0?(autoPrice(q)||''):'';f.price.dataset.auto='1'}bagHint()});
 async function seed(){for(const[id,o]of Object.entries(SEED))await put('products',id,{...o});toast('تمت إضافة الجرد مع الأسعار')}
 
 const TODO_SEED=['ختامة أكياس (لإغلاق أكياس 200 و400غ)','ميزان رقمي دقيق للتعبئة','أكياس 200 و400غ مطبوع عليها شعار المحل','ملصقات أسعار وطابعة ملصقات','مجفف شعر للحيوانات (بلوَر)','طاولة تجميل قابلة للتعديل','حوض حمّام مرتفع للكلاب','رفوف عرض للأكل والإكسسوارات','بطاقة ولاء: الحمّام العاشر مجاني','حساب واتساب بزنس وإنستغرام للمحل'];
@@ -557,7 +561,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   else if(d.pay){pay=d.pay;render()}
   else if(d.undo)undo(d.undo);
   else if(d.edit)openP(d.edit);
-  else if(d.recv){recvId=d.recv;const p=S.products[recvId];$('#rdTitle').textContent='استلام: '+p.n;$('#rform').reset();$('#rform').c.value=p.cost||'';$('#rform').rc.value=PC(p);$('#big').hidden=!p.bulk;$('#rqpL').hidden=!(+p.per>0);if(+p.per>0)$('#rdTitle').textContent+=` (بال${p.unit||'علبة'}، كل ${p.unit||'علبة'} ${p.per} قطعة، والسعر لل${p.unit||'علبة'})`;$('#bigHint').textContent=p.bulk?'أو استلم بالكيس الكبير (شوال): أدخل عددها ووزنها، والسعر أعلاه يصبح سعر الشوال الواحد.':'';$('#rd').showModal()}
+  else if(d.recv){recvId=d.recv;const p=S.products[recvId];$('#rdTitle').textContent='استلام: '+p.n;$('#rform').reset();$('#rform').c.value=p.cost||'';$('#rform').rc.value=CC(p);$('#big').hidden=!p.bulk;$('#rqpL').hidden=!(+p.per>0);if(+p.per>0)$('#rdTitle').textContent+=` (بال${p.unit||'علبة'}، كل ${p.unit||'علبة'} ${p.per} قطعة، والسعر لل${p.unit||'علبة'})`;$('#bigHint').textContent=p.bulk?'أو استلم بالكيس الكبير (شوال): أدخل عددها ووزنها، والسعر أعلاه يصبح سعر الشوال الواحد.':'';$('#rd').showModal()}
   else if(d.delx)ask('حذف هذا المصروف؟').then(y=>y&&del('expenses',d.delx));
   else if(d.deld)ask('حذف هذا السحب؟').then(y=>y&&del('draws',d.deld));
   else if(b.id==='saveCnt')saveCount();
@@ -568,7 +572,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   else if(b.id==='newP')openP(null);
   else if(b.id==='seed')seed();
   else if(b.id==='cpS')copyTSV([['التاريخ','الأصناف','الحسم','المجموع','الربح','الدفع'],...Object.values(S.sales).sort((a,b)=>a.t-b.t).map(s=>[new Date(s.t).toLocaleString('en-GB'),(s.items||[]).map(l=>l.n+' ×'+l.q).join('، '),s.disc||0,s.total,s.profit,s.pay])]);
-  else if(b.id==='cpP')copyTSV([['الصنف','الفئة','الكمية','الوحدة','سعر الشراء','سعر البيع'],...list().map(p=>[p.n,p.cat,p.qty,p.unit,p.cost+' '+PC(p),p.price+' '+PC(p)])]);
+  else if(b.id==='cpP')copyTSV([['الصنف','الفئة','الكمية','الوحدة','سعر الشراء','سعر البيع'],...list().map(p=>[p.n,p.cat,p.qty,p.unit,p.cost+' '+CC(p),p.price+' '+PC(p)])]);
   else if(b.id==='cpE')copyTSV([['التاريخ','البند','المبلغ','ملاحظة'],...Object.values(S.expenses).sort((a,b)=>a.t-b.t).map(x=>[new Date(x.t).toLocaleDateString('en-GB'),x.cat,x.amt,x.note])]);
 });
 V.addEventListener('input',e=>{const t=e.target;if(t.form&&t.form.id==='drform'){const f=t.form,c=drCount(f);$('#drDiff').innerHTML=f.cs.value===''&&f.cu.value===''?'أدخل المعدود لترى الفرق':isNaN(c)?'أدخل سعر الصرف أولاً':diffTxt(c-((+f.open.value||0)+(+f.dataset.rest||0)));return}
@@ -595,7 +599,7 @@ V.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='pfm'){const P=(S.settings.partners||[]).map((p,i)=>({n:f['n'+i].value.trim()||p.n,pct:+f['pct'+i].value||0,cap:+f['cap'+i].value||0})),sp=[0,1,2,3].map(i=>+f['s'+i].value||0);
     if(Math.round(sum(sp,x=>x))!==100)return toast('مجموع نسب التوزيع يجب أن يساوي 100%');if(Math.round(sum(P,p=>p.pct))!==100)return toast('مجموع نسب الشركاء يجب أن يساوي 100%');saveSettings({partners:P,tap:sp,salary:{n:f.sn.value.trim(),amt:+f.sa.value||0,cur:f.sc.value}});toast('تم الحفظ')}
 });
-$('#pform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={n:f.n.value.trim(),cat:f.cat.value,unit:f.unit.value.trim(),qty:+f.qty.value||0,min:+f.min.value||0,cost:+f.cost.value||0,price:+f.price.value||0,pc:f.pc.value,svc:f.svc.checked,bulk:f.bulk.checked,...(+f.per.value>0?{per:+f.per.value,pp:+f.pp.value||0}:{}),...(f.bulk.checked?{unit:'كغ',p200:+f.p200.value||0,p400:+f.p400.value||0}:{})};
+$('#pform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={n:f.n.value.trim(),cat:f.cat.value,unit:f.unit.value.trim(),qty:+f.qty.value||0,min:+f.min.value||0,cost:+f.cost.value||0,price:+f.price.value||0,pc:f.pc.value,cc:f.cc.value,mk:f.mk.value===''?null:+f.mk.value,svc:f.svc.checked,bulk:f.bulk.checked,...(+f.per.value>0?{per:+f.per.value,pp:+f.pp.value||0}:{}),...(f.bulk.checked?{unit:'كغ',p200:+f.p200.value||0,p400:+f.p400.value||0}:{})};
   if(!o.n)return;put('products',editId||'p'+uid(),o);$('#pd').close();toast('تم حفظ الصنف')});
 $('#pdCancel').onclick=()=>$('#pd').close();
 $('#cuform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={...(editC?S.customers[editC]:{t:Date.now()}),n:f.n.value.trim(),ph:f.ph.value.trim(),pet:f.pet.value.trim(),note:f.note.value.trim()};if(!o.n)return;
@@ -603,8 +607,8 @@ $('#cuform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o
 $('#cuCancel').onclick=()=>$('#cud').close();
 $('#cuDel').onclick=async()=>{const id=editC;$('#cud').close();if(owed(id)>0.5)return toast('لا يمكن حذف زبون عليه دَين');if(await ask('حذف «'+S.customers[id].n+'»؟')){if(cView===id)cView='';if(custSel===id)custSel='';del('customers',id)}};
 $('#pdDel').onclick=async()=>{const id=editId;$('#pd').close();if(await ask('حذف «'+S.products[id].n+'» نهائياً؟')){for(const k in cart)if(ck(k).id===id)delete cart[k];del('products',id)}};
-$('#rform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,p=S.products[recvId],per=p.bulk&&+f.sn.value>0&&+f.sk.value>0?+f.sk.value:0,qn=per?per*(+f.sn.value):+p.per>0&&+f.qp.value>0?Math.round(+f.qp.value/p.per*1e6)/1e6:+f.q.value||0,c0=f.c.value===''?+p.cost||0:cv(f.c.value,f.rc.value,PC(p)),c=per&&f.c.value!==''?c0/per:c0,old=Math.max(0,+p.qty||0);if(qn<=0)return;if(f.c.value!==''&&f.rc.value!==PC(p)&&!rate())return toast('أدخل سعر الصرف أولاً');
-  if(per)toast(`${f.sn.value} شوال × ${per} كغ = ${qn} كغ`);const cost=old+qn>0?((old*(+p.cost||0))+qn*c)/(old+qn):c;const nc=Math.round(cost*10000)/10000,wasAuto=+p.cost>0&&Math.abs(autoP(p.cost)-(+p.price||0))<1e-3;put('products',recvId,{...p,qty:(+p.qty||0)+qn,cost:nc,...(wasAuto?{price:autoP(nc)}:{})});$('#rd').close();setTimeout(()=>toast('أُضيفت '+qn+' '+(p.unit||'')+' إلى المخزون'),per?1200:0)});
+$('#rform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,p=S.products[recvId],per=p.bulk&&+f.sn.value>0&&+f.sk.value>0?+f.sk.value:0,qn=per?per*(+f.sn.value):+p.per>0&&+f.qp.value>0?Math.round(+f.qp.value/p.per*1e6)/1e6:+f.q.value||0,c0=f.c.value===''?+p.cost||0:cv(f.c.value,f.rc.value,CC(p)),c=per&&f.c.value!==''?c0/per:c0,old=Math.max(0,+p.qty||0);if(qn<=0)return;if(f.c.value!==''&&f.rc.value!==CC(p)&&!rate())return toast('أدخل سعر الصرف أولاً');
+  if(per)toast(`${f.sn.value} شوال × ${per} كغ = ${qn} كغ`);const cost=old+qn>0?((old*(+p.cost||0))+qn*c)/(old+qn):c;const nc=Math.round(cost*10000)/10000,wasAuto=+p.cost>0&&isAuto(p);put('products',recvId,{...p,qty:(+p.qty||0)+qn,cost:nc,...(wasAuto?{price:autoPrice(p,nc)}:{})});$('#rd').close();setTimeout(()=>toast('أُضيفت '+qn+' '+(p.unit||'')+' إلى المخزون'),per?1200:0)});
 $('#rdCancel').onclick=()=>$('#rd').close();
 
 /* Supabase: one row per document in table docs(path,col,data). Mimics the collection/doc/onSnapshot API used above. */

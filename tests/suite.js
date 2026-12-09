@@ -431,6 +431,28 @@ await p.fill('#rform [name=qp]','45');await p.click('#rform button.pri');await p
 await p.click(`[data-edit=${id}]`);eq(await p.inputValue('#pform [name=qp]'),'225','edit shows 225 pieces');await p.click('#pdCancel');
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
 
+cur='21 separate currencies & per-item profit';
+{let p=await open();await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(200);
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
+await p.click('#rateP');await p.fill('#xform [name=r]','15350');await p.click('#xform button.pri');await p.waitForTimeout(100);
+// buy in $, sell in ل.س at default 100%
+await p.click('#newP');await p.fill('#pform [name=n]','طوق');await p.selectOption('#pform [name=cc]','$');await p.selectOption('#pform [name=pc]','ل.س');await p.fill('#pform [name=cost]','2');
+eq(await p.inputValue('#pform [name=price]'),'62500','$2 ×2 = 61,400 → 62,500 ل.س');ok((await txt(p,'#mkHint')).includes('تلقائي'),'hint says automatic');
+// per-item 50%
+await p.fill('#pform [name=mk]','50');eq(await p.inputValue('#pform [name=price]'),'47500','$2 +50% = 46,050 → 47,500');ok((await txt(p,'#mkHint')).includes('55%'),'actual profit shown after rounding');
+// manual price
+await p.fill('#pform [name=price]','50000');ok((await txt(p,'#mkHint')).includes('سعر يدوي')&&(await txt(p,'#mkHint')).includes('63%'),'manual price profit: '+await txt(p,'#mkHint'));
+await p.fill('#pform [name=cost]','2.5');eq(await p.inputValue('#pform [name=price]'),'50000','manual price not overwritten');
+await p.click('#pform button.pri');await p.waitForTimeout(100);
+let [id,o]=Object.entries((await S(p)).products).find(([,v])=>v.n==='طوق');eq(o.cc,'$','cost currency $');eq(o.pc,'ل.س','sell currency ل.س');eq(o.mk,50,'item profit saved');eq(o.price,50000,'manual price saved');
+ok((await txt(p,`#view tr:has([data-edit=${id}])`)).includes('38,375'),'buy shown converted (2.5×15350)');
+// receive in $ keeps manual price
+await p.click(`[data-recv=${id}]`);eq(await p.inputValue('#rform [name=rc]'),'$','receive defaults to cost currency');await p.fill('#rform [name=q]','3');await p.fill('#rform [name=c]','2.5');await p.click('#rform button.pri');await p.waitForTimeout(100);
+eq((await S(p)).products[id].price,50000,'manual price kept on receive');
+// back to automatic: clear price → auto at 50%
+await p.click(`[data-edit=${id}]`);await p.fill('#pform [name=price]','');await p.fill('#pform [name=mk]','50');eq(await p.inputValue('#pform [name=price]'),'60000','auto again: 2.5$ +50% = 57,563 → 60,000');
+ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
