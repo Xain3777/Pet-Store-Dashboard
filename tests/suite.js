@@ -466,6 +466,17 @@ eq(Object.values((await S(p)).products).find(v=>v.n==='علبة تجربة').uni
 await p.click('[data-edit=p22]');eq(await p.inputValue('#pform [name=unit]'),'كغ','existing dry food shows كيلو');await p.click('#pdCancel');
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
 
+cur='23 profit % recalculates at once';
+{let p=await open();await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(200);
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
+await p.click('#rateP');await p.fill('#xform [name=r]','15350');await p.click('#xform button.pri');await p.waitForTimeout(100);
+await p.click('#newP');await p.fill('#pform [name=n]','تجربة');await p.selectOption('#pform [name=cc]','$');await p.selectOption('#pform [name=pc]','ل.س');await p.fill('#pform [name=cost]','2');
+await p.fill('#pform [name=price]','50000');await p.fill('#pform [name=mk]','30');eq(await p.inputValue('#pform [name=price]'),'40000','typing % replaces a manual price: 2$+30% = 39,910 → 40,000');
+ok((await txt(p,'#mkHint')).includes('تلقائي'),'back to automatic');
+await p.fill('#pform [name=mk]','200');eq(await p.inputValue('#pform [name=price]'),'92500','200% = 92,100 → 92,500');
+await p.fill('#pform [name=mk]','');eq(await p.inputValue('#pform [name=price]'),'62500','empty % = default 100%');
+ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
