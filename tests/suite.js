@@ -477,6 +477,15 @@ await p.fill('#pform [name=mk]','200');eq(await p.inputValue('#pform [name=price
 await p.fill('#pform [name=mk]','');eq(await p.inputValue('#pform [name=price]'),'62500','empty % = default 100%');
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
 
+cur='24 food category';
+{let p=await open();await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(200);
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
+await p.click('#newP');ok((await p.$$eval('#pform [name=cat] option',o=>o.map(x=>x.textContent))).includes('أكل'),'أكل in category list');
+await p.fill('#pform [name=n]','معلبات كلاب');await p.selectOption('#pform [name=cat]','أكل');await p.selectOption('#pform [name=unit]','علبة');await p.fill('#pform [name=cost]','30000');await p.fill('#pform [name=qty]','6');await p.click('#pform button.pri');await p.waitForTimeout(100);
+ok(await p.isVisible('[data-stcat="أكل"]'),'storage chip for أكل');await p.click('[data-stcat="أكل"]');ok((await txt(p,'#view tbody')).includes('معلبات كلاب')&&!(await txt(p,'#view tbody')).includes('انجوي'),'filter shows only أكل');
+await go(p,'#sell');ok(await p.isVisible('[data-cat="أكل"]'),'sell chip for أكل');
+ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
