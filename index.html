@@ -113,6 +113,7 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
     <label>سعر كيس 200غ (ل.س، اتركه فارغاً للتلقائي)<input name="p200" type="number" step="any" inputmode="decimal"></label>
     <label>سعر كيس 400غ (ل.س، اتركه فارغاً للتلقائي)<input name="p400" type="number" step="any" inputmode="decimal"></label>
     <label>عدد القطع في العلبة (للبيع بالقطعة)<input name="per" type="number" step="any" inputmode="decimal" placeholder="اتركه فارغاً إن لم يُبع بالقطعة"></label>
+    <label id="qpL">الكمية بالقطع (تتحوّل لعلب/أكياس تلقائياً)<input name="qp" type="number" step="any" inputmode="decimal"></label>
     <label>سعر القطعة (ل.س، اتركه فارغاً للتلقائي)<input name="pp" type="number" step="any" inputmode="decimal"></label>
     <p class="muted" id="bagHint" style="grid-column:1/-1;margin:0;font-size:13px"></p>
     <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;color:var(--ink)"><input name="svc" type="checkbox" style="width:20px;min-height:20px;margin:0">خدمة بدون مخزون (مثل الحمّام والقص)</label>
@@ -126,6 +127,7 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
     <label>الكمية المستلمة<input name="q" type="number" step="any" inputmode="decimal"></label>
     <label>سعر الشراء للوحدة<input name="c" type="number" step="any" inputmode="decimal"></label>
     <label>العملة<select name="rc"><option>ل.س</option><option>$</option></select></label>
+    <label id="rqpL" style="grid-column:1/-1">أو الكمية بالقطع<input name="qp" type="number" step="any" inputmode="decimal"></label>
   </div>
   <div id="big" class="form" style="margin-top:12px" hidden>
     <p class="muted" style="grid-column:1/-1;margin:0;font-size:14px" id="bigHint"></p>
@@ -336,10 +338,10 @@ function stock(){
 function openP(id){editId=id;const p=id?S.products[id]:{cat:'أخرى',unit:'قطعة',qty:0,min:1},f=$('#pform');
   $('#pdTitle').textContent=id?'تعديل صنف':'صنف جديد';$('#pdDel').hidden=!id;
   f.cat.innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
-  for(const k of['n','cat','unit','qty','min','cost','price','p200','p400','per','pp'])f[k].value=p[k]??'';f.pc.value=PC(p);f.svc.checked=!!p.svc;f.bulk.checked=!!p.bulk;f.price.dataset.auto=!(+p.price>0)||Math.abs(autoP(p.cost)-p.price)<1e-6?'1':'';bagHint();$('#pd').showModal()}
+  for(const k of['n','cat','unit','qty','min','cost','price','p200','p400','per','pp'])f[k].value=p[k]??'';f.pc.value=PC(p);f.svc.checked=!!p.svc;f.bulk.checked=!!p.bulk;f.qp.value=+p.per>0?Math.round((+p.qty||0)*p.per):'';f.price.dataset.auto=!(+p.price>0)||Math.abs(autoP(p.cost)-p.price)<1e-6?'1':'';bagHint();$('#pd').showModal()}
 function bagHint(){const f=$('#pform'),p={price:+f.price.value||0,pc:f.pc.value},b=f.bulk.checked;f.p200.closest('label').hidden=f.p400.closest('label').hidden=!b;
-  $('#bagHint').textContent=b&&p.price>0?`سعر 100غ = ${mtxt(bp(p)/10)} · تلقائياً: 200غ = ${fmt(bagP(p,200),base())}، 400غ = ${fmt(bagP(p,400),base())}`:(!b&&p.price>0&&p.pc!==base()?'سعر البيع بالليرة يُقرَّب تلقائياً: '+fmt(sp(p),base()):'');const per=+f.per.value;if(per>0&&p.price>0)$('#bagHint').textContent=`سعر القطعة تلقائياً = ${fmt(nice(bp(p)/per),base())} (سعر بيع العلبة ÷ ${per}، مقرّب)`;f.pp.placeholder=per>0&&p.price>0?nice(bp(p)/per):'';f.p200.placeholder=b&&p.price>0?bagP({...p},200):'';f.p400.placeholder=b&&p.price>0?bagP({...p},400):''}
-$('#pform').addEventListener('input',e=>{const f=$('#pform');if(e.target===f.price)f.price.dataset.auto='';if(e.target===f.cost&&(f.price.value===''||f.price.dataset.auto==='1')){f.price.value=+f.cost.value>0?autoP(f.cost.value):'';f.price.dataset.auto='1'}bagHint()});
+  $('#bagHint').textContent=b&&p.price>0?`سعر 100غ = ${mtxt(bp(p)/10)} · تلقائياً: 200غ = ${fmt(bagP(p,200),base())}، 400غ = ${fmt(bagP(p,400),base())}`:(!b&&p.price>0&&p.pc!==base()?'سعر البيع بالليرة يُقرَّب تلقائياً: '+fmt(sp(p),base()):'');const per=+f.per.value;$('#qpL').hidden=!(per>0);if(per>0&&p.price>0)$('#bagHint').textContent=`${+f.cost.value>0?'كلفة القطعة = '+fmt(cv(f.cost.value,p.pc,base())/per,base())+' · ':''}سعر بيع القطعة تلقائياً = ${fmt(nice(bp(p)/per),base())}${+f.qty.value>0?' · المجموع '+Math.round(+f.qty.value*per)+' قطعة':''}`;f.pp.placeholder=per>0&&p.price>0?nice(bp(p)/per):'';f.p200.placeholder=b&&p.price>0?bagP({...p},200):'';f.p400.placeholder=b&&p.price>0?bagP({...p},400):''}
+$('#pform').addEventListener('input',e=>{const f=$('#pform');if(e.target===f.price)f.price.dataset.auto='';const per=+f.per.value;if(per>0){if(e.target===f.qp)f.qty.value=f.qp.value===''?'':Math.round(+f.qp.value/per*1e6)/1e6;else if(e.target===f.qty||e.target===f.per)f.qp.value=f.qty.value===''?'':Math.round(+f.qty.value*per)}if(e.target===f.cost&&(f.price.value===''||f.price.dataset.auto==='1')){f.price.value=+f.cost.value>0?autoP(f.cost.value):'';f.price.dataset.auto='1'}bagHint()});
 async function seed(){for(const[id,o]of Object.entries(SEED))await put('products',id,{...o});toast('تمت إضافة الجرد مع الأسعار')}
 
 const TODO_SEED=['ختامة أكياس (لإغلاق أكياس 200 و400غ)','ميزان رقمي دقيق للتعبئة','أكياس 200 و400غ مطبوع عليها شعار المحل','ملصقات أسعار وطابعة ملصقات','مجفف شعر للحيوانات (بلوَر)','طاولة تجميل قابلة للتعديل','حوض حمّام مرتفع للكلاب','رفوف عرض للأكل والإكسسوارات','بطاقة ولاء: الحمّام العاشر مجاني','حساب واتساب بزنس وإنستغرام للمحل'];
@@ -555,7 +557,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   else if(d.pay){pay=d.pay;render()}
   else if(d.undo)undo(d.undo);
   else if(d.edit)openP(d.edit);
-  else if(d.recv){recvId=d.recv;const p=S.products[recvId];$('#rdTitle').textContent='استلام: '+p.n;$('#rform').reset();$('#rform').c.value=p.cost||'';$('#rform').rc.value=PC(p);$('#big').hidden=!p.bulk;$('#bigHint').textContent=p.bulk?'أو استلم بالكيس الكبير (شوال): أدخل عددها ووزنها، والسعر أعلاه يصبح سعر الشوال الواحد.':'';$('#rd').showModal()}
+  else if(d.recv){recvId=d.recv;const p=S.products[recvId];$('#rdTitle').textContent='استلام: '+p.n;$('#rform').reset();$('#rform').c.value=p.cost||'';$('#rform').rc.value=PC(p);$('#big').hidden=!p.bulk;$('#rqpL').hidden=!(+p.per>0);if(+p.per>0)$('#rdTitle').textContent+=` (بال${p.unit||'علبة'}، كل ${p.unit||'علبة'} ${p.per} قطعة، والسعر لل${p.unit||'علبة'})`;$('#bigHint').textContent=p.bulk?'أو استلم بالكيس الكبير (شوال): أدخل عددها ووزنها، والسعر أعلاه يصبح سعر الشوال الواحد.':'';$('#rd').showModal()}
   else if(d.delx)ask('حذف هذا المصروف؟').then(y=>y&&del('expenses',d.delx));
   else if(d.deld)ask('حذف هذا السحب؟').then(y=>y&&del('draws',d.deld));
   else if(b.id==='saveCnt')saveCount();
@@ -601,7 +603,7 @@ $('#cuform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o
 $('#cuCancel').onclick=()=>$('#cud').close();
 $('#cuDel').onclick=async()=>{const id=editC;$('#cud').close();if(owed(id)>0.5)return toast('لا يمكن حذف زبون عليه دَين');if(await ask('حذف «'+S.customers[id].n+'»؟')){if(cView===id)cView='';if(custSel===id)custSel='';del('customers',id)}};
 $('#pdDel').onclick=async()=>{const id=editId;$('#pd').close();if(await ask('حذف «'+S.products[id].n+'» نهائياً؟')){for(const k in cart)if(ck(k).id===id)delete cart[k];del('products',id)}};
-$('#rform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,p=S.products[recvId],per=p.bulk&&+f.sn.value>0&&+f.sk.value>0?+f.sk.value:0,qn=per?per*(+f.sn.value):+f.q.value||0,c0=f.c.value===''?+p.cost||0:cv(f.c.value,f.rc.value,PC(p)),c=per&&f.c.value!==''?c0/per:c0,old=Math.max(0,+p.qty||0);if(qn<=0)return;if(f.c.value!==''&&f.rc.value!==PC(p)&&!rate())return toast('أدخل سعر الصرف أولاً');
+$('#rform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,p=S.products[recvId],per=p.bulk&&+f.sn.value>0&&+f.sk.value>0?+f.sk.value:0,qn=per?per*(+f.sn.value):+p.per>0&&+f.qp.value>0?Math.round(+f.qp.value/p.per*1e6)/1e6:+f.q.value||0,c0=f.c.value===''?+p.cost||0:cv(f.c.value,f.rc.value,PC(p)),c=per&&f.c.value!==''?c0/per:c0,old=Math.max(0,+p.qty||0);if(qn<=0)return;if(f.c.value!==''&&f.rc.value!==PC(p)&&!rate())return toast('أدخل سعر الصرف أولاً');
   if(per)toast(`${f.sn.value} شوال × ${per} كغ = ${qn} كغ`);const cost=old+qn>0?((old*(+p.cost||0))+qn*c)/(old+qn):c;const nc=Math.round(cost*10000)/10000,wasAuto=+p.cost>0&&Math.abs(autoP(p.cost)-(+p.price||0))<1e-3;put('products',recvId,{...p,qty:(+p.qty||0)+qn,cost:nc,...(wasAuto?{price:autoP(nc)}:{})});$('#rd').close();setTimeout(()=>toast('أُضيفت '+qn+' '+(p.unit||'')+' إلى المخزون'),per?1200:0)});
 $('#rdCancel').onclick=()=>$('#rd').close();
 

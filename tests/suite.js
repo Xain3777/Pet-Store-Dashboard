@@ -415,6 +415,22 @@ await go(p,'#sell');await go(p,'#customers');
 await p.setViewportSize({width:360,height:800});for(const h of['#customers','#drawer']){await go(p,h);ok(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),'no overflow '+h)}
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
 
+cur='20 pieces entry';
+{let p=await open();await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(200);
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
+await p.click('#rateP');await p.fill('#xform [name=r]','15350');await p.click('#xform button.pri');await p.waitForTimeout(100);
+await p.click('#newP');ok(await p.isHidden('#qpL'),'pieces field hidden until pieces-per-box set');
+await p.fill('#pform [name=n]','مكافأة تجربة');await p.fill('#pform [name=unit]','كيس');await p.selectOption('#pform [name=pc]','$');await p.fill('#pform [name=cost]','10');await p.fill('#pform [name=per]','90');
+ok(await p.isVisible('#qpL'),'pieces field shown');await p.fill('#pform [name=qp]','270');eq(await p.inputValue('#pform [name=qty]'),'3','270 pieces = 3 bags');
+const h=await txt(p,'#bagHint');ok(h.includes('1,706')&&h.includes('3,500')&&h.includes('270 قطعة'),'hint: cost/piece, sell/piece, total pieces: '+h);
+await p.fill('#pform [name=qty]','2');eq(await p.inputValue('#pform [name=qp]'),'180','2 bags = 180 pieces');
+await p.click('#pform button.pri');await p.waitForTimeout(100);
+const [id,o]=Object.entries((await S(p)).products).find(([,v])=>v.n==='مكافأة تجربة');eq(o.qty,2,'saved 2 bags');eq(o.price,20,'auto sell ×2');
+await p.click(`[data-recv=${id}]`);ok(await p.isVisible('#rqpL'),'receive by pieces shown');ok((await txt(p,'#rdTitle')).includes('90 قطعة'),'receive title explains');
+await p.fill('#rform [name=qp]','45');await p.click('#rform button.pri');await p.waitForTimeout(150);near((await S(p)).products[id].qty,2.5,'received 45 pieces = 0.5 bag');
+await p.click(`[data-edit=${id}]`);eq(await p.inputValue('#pform [name=qp]'),'225','edit shows 225 pieces');await p.click('#pdCancel');
+ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
