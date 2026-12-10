@@ -179,7 +179,7 @@ const PC=p=>p.pc||base(),CC=p=>p.cc||PC(p),bc=p=>cv(p.cost,CC(p),base()),bp=p=>c
 /* selling prices: dollar prices become round pound amounts (19,188 → 20,000); prices typed in pounds stay exact */
 const nice=x=>{x=+x||0;if(x<=0)return 0;if(base()!=='ل.س')return Math.round(x*100)/100;const st=x<2000?250:x<10000?500:x<20000?1000:x<100000?2500:x<500000?5000:10000;return Math.ceil(x/st-1e-9)*st};
 const BAGS=[200,400];
-const UNITS=[['قطعة','قطعة'],['كيس','كيس'],['علبة','علبة'],['عبوة','عبوة'],['ظرف','ظرف'],['كغ','كيلو'],['خدمة','خدمة']];
+const UNITS=[['قطعة','قطعة'],['كيس','كيس'],['علبة','علبة'],['كرتونة','كرتونة'],['عبوة','عبوة'],['ظرف','ظرف'],['كغ','كيلو'],['خدمة','خدمة']];
 const uName=u=>(UNITS.find(x=>x[0]===u)||[u,u])[1];
 const mkp=()=>S.settings.mk??100,mkOf=p=>p.mk!==undefined&&p.mk!==null&&p.mk!==''?+p.mk:mkp();
 /* automatic selling price in the item's selling currency: cost converted, plus the item's profit %; pound prices rounded */
