@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>حسابات المتجر</title>
+<title>Pet Shop</title>
 <meta name="claude:search" content="لوحة حسابات ومخزون لمتجر مستلزمات حيوانات أليفة باللغة العربية. يسجّل المستخدم المبيعات من شاشة بيع سريعة، ويتابع المخزون والأصناف الناقصة والمصاريف وصافي الربح الشهري. تصميم أخضر غامق وخشبي مع لافتة مضيئة، يشبه نظام نقاط البيع وبرامج المحاسبة للمحلات الصغيرة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,48 +15,49 @@
    COLOUR and TYPE: moss green ground, oak support, neon warm-white glow, coral for alerts; Readex Pro + IBM Plex Sans Arabic.
    LAYOUT: green header band with sign, tab row, then one working view per tab. */
 :root{color-scheme:light dark;
---bg:light-dark(#f6f3ec,#0f1812);--card:light-dark(#fff,#17231b);--ink:light-dark(#17231b,#edf1e8);
---mute:light-dark(#5b695e,#9eb0a2);--line:light-dark(#e5ded0,#283a2e);--moss:#1f3d2b;--moss2:light-dark(#2f5a3f,#7fbf93);
---oak:#b97a45;--oakl:light-dark(#f1e2cf,#3a2b1d);--glow:#ffe9b8;--coral:light-dark(#c9452f,#ff8a72);--coralbg:light-dark(#fbe7e2,#3a1f1a)}
+--bg:light-dark(#f4f6f8,#101418);--card:light-dark(#fff,#1a2027);--ink:light-dark(#1b2430,#eef2f6);
+--mute:light-dark(#5f6b78,#9aa7b4);--line:light-dark(#e6eaef,#2a323b);--moss:#1f8a5b;--moss2:light-dark(#1f8a5b,#5fd39c);
+--oak:#f28c28;--oakl:light-dark(#fff1e2,#3a2a18);--sh:0 1px 2px #0000000d,0 4px 14px #0000000a;--glow:#ffe9b8;--coral:light-dark(#c9452f,#ff8a72);--coralbg:light-dark(#fbe7e2,#3a1f1a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
 h1,h2,h3,.k b{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 .wrap{max-width:1240px;margin:auto}
-header{background:var(--moss);color:#eef3ea;position:relative;overflow:hidden}
-header::after{content:"";position:absolute;inset:0 auto 0 0;width:min(34%,320px);background:repeating-linear-gradient(90deg,#a86b39 0 14px,#8f5a2f 14px 16px,#c4884f 16px 30px);opacity:.9;mask:linear-gradient(90deg,#000 40%,transparent)}
-.hd{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
-.sign{font:600 clamp(30px,5vw,48px)/1 "Readex Pro",sans-serif;color:var(--glow);text-shadow:0 0 6px #ffd98a,0 0 22px #ffb84a88;letter-spacing:.04em;direction:ltr}
-.hd p{margin:6px 0 0;color:#cfe0d2}
-.cur{display:flex;background:#ffffff1a;border:1px solid #ffffff33;border-radius:99px;padding:3px}.cur button{min-height:36px;border:0;background:none;color:#cfe0d2;border-radius:99px;padding:0 16px}.cur button.on{background:var(--glow);color:var(--moss)}
-.alt{display:block;font-size:.72em;color:var(--mute);font-weight:500}.k.hot .alt{color:#cfe0d2}
-.pill{font-size:13px;background:#ffffff1a;border:1px solid #ffffff33;border-radius:99px;padding:4px 12px;white-space:nowrap}
-nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,16px)}
-nav a{flex:none;padding:14px 16px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
-nav a.on{color:var(--ink);border-color:var(--oak)}
+header{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}
+header.band{padding-block:14px}
+.hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:12px}.logo>i{font-style:normal;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--oakl);font-size:26px}
+.sign{font:700 clamp(22px,4vw,30px)/1.1 "Readex Pro",sans-serif;color:var(--ink);direction:ltr;text-align:end}
+.hd p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.cur{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px}.cur button{min-height:34px;border:0;background:none;color:var(--mute);border-radius:99px;padding:0 16px}.cur button.on{background:var(--moss);color:#fff}
+.alt{display:block;font-size:.72em;color:var(--mute);font-weight:500}.k.hot .alt{color:#ffffffcc}
+.pill{font-size:13px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:4px 12px;white-space:nowrap}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,16px);scrollbar-width:none}
+nav a{flex:none;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;color:var(--ink);background:var(--card);border:1px solid var(--line);text-decoration:none;font-weight:600;font-size:15px}
+nav a i{font-style:normal}nav a.on{background:var(--moss);border-color:var(--moss);color:#fff}
 h1{font-size:clamp(24px,3.4vw,36px);line-height:1.15;margin:0 0 18px;text-wrap:balance}
 h2{font-size:19px;margin:0 0 12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--sh)}
 .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-bottom:14px}
 .k>span{display:block;color:var(--mute);font-size:14px}.k b{display:block;font-size:clamp(22px,2.6vw,28px);white-space:nowrap;margin:2px 0}
-.k small{color:var(--mute);font-size:13px}.k.hot{background:var(--moss);color:#eef3ea;border-color:var(--moss)}.k.hot>span,.k.hot small{color:#cfe0d2}
+.k small{color:var(--mute);font-size:13px}.k.hot{background:var(--moss);color:#fff;border-color:var(--moss)}.k.hot>span,.k.hot small{color:#ffffffd9}
 .neg{color:var(--coral)!important}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:14px}
 .fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-bottom:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
-.alert{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--coralbg);color:var(--coral);border-radius:12px;padding:12px 16px;margin-bottom:14px;font-weight:600}
+.alert{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--coralbg);color:var(--coral);border-radius:14px;padding:12px 16px;margin-bottom:14px;font-weight:600}
 .row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
 .bar{height:8px;border-radius:9px;background:var(--oakl);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--oak);border-radius:9px}
 .num{flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .muted{color:var(--mute)}.empty{color:var(--mute);padding:18px 0;text-align:center}
-button,.btn{font:600 15px "IBM Plex Sans Arabic",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button,.btn{font:600 15px "IBM Plex Sans Arabic",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 a.btn{display:inline-flex;align-items:center;text-decoration:none;font-size:14px}
 button.pri{background:var(--moss);color:#fff;border-color:var(--moss)}button.warn{color:var(--coral)}
 button:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--oak);outline-offset:2px}
-input,select{font:16px "IBM Plex Sans Arabic",sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input,select{font:16px "IBM Plex Sans Arabic",sans-serif;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 label{display:block;font-size:14px;color:var(--mute)}label input,label select{margin-top:4px}
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}.tools input{flex:1 1 200px;width:auto}
 .chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
@@ -66,10 +67,10 @@ label{display:block;font-size:14px;color:var(--mute)}label input,label select{ma
 .kpis3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}.kpis3 .card{margin:0}
 .gbar{position:relative;height:14px;background:var(--line);border-radius:99px;margin:10px 0 6px}.gbar i{display:block;height:100%;border-radius:99px}.gbar b{position:absolute;top:-4px;width:3px;height:22px;background:var(--coral);border-radius:2px;transform:translateX(50%)}.gbar b.gl{background:var(--ink)}
 .sc{display:flex;flex-direction:column;gap:6px;margin:0}.sc.low{border-color:var(--coral)}.sc .acts{margin-top:auto}
-.tile{text-align:start;padding:12px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;border-radius:12px}
+.tile{text-align:start;padding:12px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;border-radius:16px;box-shadow:var(--sh)}
 .tile b{font-weight:600;line-height:1.35}.tile small{color:var(--mute);display:flex;justify-content:space-between;gap:6px}
 .tile:hover:not(:disabled){border-color:var(--oak)}
-.cart{position:sticky;top:64px}
+.cart{position:sticky;top:72px}
 .cl{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .qty{display:flex;align-items:center;gap:6px}.qty button{min-height:36px;width:36px;padding:0}
 .cl input{width:110px;min-height:36px}
@@ -79,7 +80,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;border-bottom:1
 th{font-size:13px;color:var(--mute);font-weight:500}td.n{text-align:end}tr.low td:first-child{box-shadow:inset -4px 0 var(--coral)}
 .acts{display:flex;gap:6px;justify-content:flex-end}.acts button{min-height:36px;padding:0 10px;font-size:14px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;align-items:end}
-dialog{border:0;border-radius:16px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
+dialog{border:0;border-radius:20px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 #toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:max-content;max-width:92vw;background:var(--moss);color:#fff;padding:12px 18px;border-radius:12px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:20}
 #toast.on{opacity:1;transform:none}
@@ -92,11 +93,11 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
 </head>
 <body>
 <header class="band"><div class="wrap hd">
-  <div><div class="sign" id="shopName">OH MY DOG</div><p id="dateLine">حسابات المتجر</p></div>
-  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px"><div class="cur" role="group" aria-label="عملة العرض"><button data-show="ل.س">ل.س</button><button data-show="$">$</button></div><button class="pill" id="rateP" style="min-height:36px;color:#eef3ea;cursor:pointer"></button><span class="pill" id="status">جارٍ التحميل…</span></div>
+  <div class="logo"><i aria-hidden="true">🐾</i><div><div class="sign" id="shopName">OH MY DOG</div><p id="dateLine">Pet Shop</p></div></div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><div class="cur" role="group" aria-label="عملة العرض"><button data-show="ل.س">ل.س</button><button data-show="$">$</button></div><button class="pill" id="rateP" style="min-height:36px;cursor:pointer"></button><span class="pill" id="status">جارٍ التحميل…</span></div>
 </div></header>
 <nav><div class="wrap">
-  <a href="#home" data-v="home">الرئيسية</a><a href="#goals" data-v="goals">الأهداف</a><a href="#sell" data-v="sell">بيع سريع</a><a href="#stock" data-v="stock">المخزون</a><a href="#expenses" data-v="expenses">المصاريف</a><a href="#customers" data-v="customers">الزبائن والدَّين</a><a href="#drawer" data-v="drawer">الدرج</a><a href="#costs" data-v="costs">تكاليف المحل</a><a href="#count" data-v="count">الجرد</a><a href="#partners" data-v="partners">الشركاء والتوزيع</a><a href="#todo" data-v="todo">التحسينات</a><a href="#prefs" data-v="prefs">الإعدادات</a>
+  <a href="#home" data-v="home"><i aria-hidden="true">🏠</i>الرئيسية</a><a href="#goals" data-v="goals"><i aria-hidden="true">🎯</i>الأهداف</a><a href="#sell" data-v="sell"><i aria-hidden="true">🛒</i>بيع سريع</a><a href="#stock" data-v="stock"><i aria-hidden="true">📦</i>المخزون</a><a href="#expenses" data-v="expenses"><i aria-hidden="true">🧾</i>المصاريف</a><a href="#customers" data-v="customers"><i aria-hidden="true">👥</i>الزبائن والدَّين</a><a href="#drawer" data-v="drawer"><i aria-hidden="true">💵</i>الدرج</a><a href="#costs" data-v="costs"><i aria-hidden="true">🏪</i>تكاليف المحل</a><a href="#count" data-v="count"><i aria-hidden="true">📋</i>الجرد</a><a href="#partners" data-v="partners"><i aria-hidden="true">🤝</i>الشركاء والتوزيع</a><a href="#todo" data-v="todo"><i aria-hidden="true">✨</i>التحسينات</a><a href="#prefs" data-v="prefs"><i aria-hidden="true">⚙️</i>الإعدادات</a>
 </div></nav>
 <main class="band"><div class="wrap" id="view"><p class="empty">جارٍ التحميل…</p></div></main>
 
@@ -591,8 +592,8 @@ function render(){
   document.querySelectorAll('[data-show]').forEach(b=>b.classList.toggle('on',b.dataset.show===show));
   $('#rateP').textContent=rate()?'1$ = '+rate().toLocaleString('en-US')+' ل.س'+(rateToday()?'':' · حدّثه'):'أدخل سعر الصرف';
   $('#shopName').textContent=S.settings.shop||'OH MY DOG';
-  $('#dateLine').textContent=new Date().toLocaleDateString('ar-SY-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  $('#dateLine').textContent='Pet Shop · '+new Date().toLocaleDateString('ar-SY-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));{const on=document.querySelector('nav a.on'),w=on&&on.parentElement;if(on&&w.scrollWidth>w.clientWidth)w.scrollTo({left:on.offsetLeft-(w.clientWidth-on.offsetWidth)/2})}
   const a=document.activeElement,fid=a&&a.id,pos=a&&a.selectionStart;
   $('#view').innerHTML=({home,goals,sell,stock,customers,drawer,expenses,costs,count,partners,todo,prefs})[view]();
   const c=$('#chart');if(c){ro.disconnect();ro.observe(c);drawChart()}
