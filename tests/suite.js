@@ -271,8 +271,8 @@ await p.click('[data-sv=grid]');ok((await p.$$('#view .sc')).length>=1,'grid vie
 // improvements list
 await go(p,'#todo');await p.click('#tseed');await p.waitForTimeout(200);ok((await txt(p,'#view')).includes('ختامة أكياس'),'suggestions added');
 await p.fill('#tform [name=n]','لافتة جديدة');await p.fill('#tform [name=amt]','500000');await p.click('#tform button.pri');await p.waitForTimeout(100);
-ok((await txt(p,'h1')).includes('11 بند'),'11 items');const tid=Object.entries((await S(p)).todo).find(([,o])=>o.n==='لافتة جديدة')[0];
-await p.click(`[data-tdone="${tid}"]`);await p.waitForTimeout(100);eq((await S(p)).todo[tid].done,true,'marked done');ok((await txt(p,'h1')).includes('10 بند'),'open count drops');
+ok((await txt(p,'h1')).includes('14 بند'),'14 items');const tid=Object.entries((await S(p)).todo).find(([,o])=>o.n==='لافتة جديدة')[0];
+await p.click(`[data-tdone="${tid}"]`);await p.waitForTimeout(100);eq((await S(p)).todo[tid].done,true,'marked done');ok((await txt(p,'h1')).includes('13 بند'),'open count drops');
 
 await go(p,'#stock');await p.click('[data-recv=p01]');ok(await p.isHidden('#big'),'big-sack hidden for normal item');await p.click('#rdCancel');
 
@@ -499,6 +499,30 @@ await p.click(`[data-add="${id}|s"]`);await p.click(`[data-add="${id}|p"]`);eq(a
 await p.click('#checkout');await p.waitForTimeout(250);near((await S(p)).products[id].qty,4-6/125,'stock −6 pieces');
 const sl=Object.values((await S(p)).sales)[0];eq(sl.total,14000,'12,000 + 2,000');ok(sl.items.some(l=>l.n.includes('ظرف')),'line labelled ظرف');
 await p.click('[data-undo]');await yes(p);near((await S(p)).products[id].qty,4,'undo restores');
+ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
+cur='26 goals, break-even & shop costs';
+{let p=await open();await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(200);
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
+await p.click('#rateP');await p.fill('#xform [name=r]','10000');await p.click('#xform button.pri');await p.waitForTimeout(100);
+// costs: monthly + one-time
+await go(p,'#costs');await p.fill('#kform [name=n]','كهرباء');await p.fill('#kform [name=amt]','500000');await p.selectOption('#kform [name=kind]','m');await p.click('#kform button.pri');await p.waitForTimeout(100);
+await p.fill('#kform [name=n]','ديكور');await p.fill('#kform [name=amt]','1000');await p.selectOption('#kform [name=ac]','$');await p.click('#kform button.pri');await p.waitForTimeout(100);
+const v=await txt(p,'#view');ok(v.includes('3,500,000'),'monthly fixed = rent 300$ (3,000,000) + 500,000');ok(v.includes('10,000,000'),'one-time 1000$ = 10,000,000');
+eq(Object.values((await S(p)).costs).find(c=>c.n==='ديكور').kind,'o','one-time kind');
+// one sale at 50% margin -> break-even month = 3.5M / 0.5 = 7M
+await go(p,'#sell');await p.click('[data-add=p01]');await p.fill('[data-price=p01]','20000');await p.press('[data-price=p01]','Tab');await p.click('#checkout');await p.waitForTimeout(200);
+const sl=Object.values((await S(p)).sales)[0],mg=sl.profit/sl.total;
+await go(p,'#goals');const be=Math.round(3500000/mg);ok((await txt(p,'#g-m')).includes(be.toLocaleString('en-US')),'monthly break-even = fixed ÷ margin ('+be+')');
+ok((await txt(p,'#g-d')).includes(Math.round(be/30).toLocaleString('en-US')),'daily = month ÷ 30');
+ok((await txt(p,'#g-d')).includes('باقي'),'shows remaining to break-even');
+await p.fill('#gform [name=d]','15000');await p.fill('#gform [name=wd]','26');await p.click('#gform button.pri');await p.waitForTimeout(150);
+eq((await S(p)).settings.goals.d,15000,'daily goal saved');eq((await S(p)).settings.wd,26,'work days saved');
+ok((await txt(p,'#g-d')).includes('وصلت للهدف'),'goal reached (20,000 ≥ 15,000)');ok((await txt(p,'#g-d')).includes(Math.round(be/26).toLocaleString('en-US')),'daily break-even uses 26 days');
+// payback shown
+await go(p,'#costs');ok((await txt(p,'#view')).includes('استرداد رأس المال'),'payback bar');
+await p.click('[data-cdel]');await yes(p);eq(Object.keys((await S(p)).costs).length,1,'cost deleted');
+await p.setViewportSize({width:360,height:800});for(const h of['#goals','#costs']){await go(p,h);ok(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),'no overflow '+h)}
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
 
 await b.close();

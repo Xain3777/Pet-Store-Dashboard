@@ -63,6 +63,8 @@ label{display:block;font-size:14px;color:var(--mute)}label input,label select{ma
 .chips button{flex:none;min-height:38px;border-radius:99px;font-size:14px}.chips button.on{background:var(--oak);border-color:var(--oak);color:#fff}
 .pos{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpis3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}.kpis3 .card{margin:0}
+.gbar{position:relative;height:14px;background:var(--line);border-radius:99px;margin:10px 0 6px}.gbar i{display:block;height:100%;border-radius:99px}.gbar b{position:absolute;top:-4px;width:3px;height:22px;background:var(--coral);border-radius:2px;transform:translateX(50%)}.gbar b.gl{background:var(--ink)}
 .sc{display:flex;flex-direction:column;gap:6px;margin:0}.sc.low{border-color:var(--coral)}.sc .acts{margin-top:auto}
 .tile{text-align:start;padding:12px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;border-radius:12px}
 .tile b{font-weight:600;line-height:1.35}.tile small{color:var(--mute);display:flex;justify-content:space-between;gap:6px}
@@ -94,7 +96,7 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px"><div class="cur" role="group" aria-label="عملة العرض"><button data-show="ل.س">ل.س</button><button data-show="$">$</button></div><button class="pill" id="rateP" style="min-height:36px;color:#eef3ea;cursor:pointer"></button><span class="pill" id="status">جارٍ التحميل…</span></div>
 </div></header>
 <nav><div class="wrap">
-  <a href="#home" data-v="home">الرئيسية</a><a href="#sell" data-v="sell">بيع سريع</a><a href="#stock" data-v="stock">المخزون</a><a href="#expenses" data-v="expenses">المصاريف</a><a href="#customers" data-v="customers">الزبائن والدَّين</a><a href="#drawer" data-v="drawer">الدرج</a><a href="#count" data-v="count">الجرد</a><a href="#partners" data-v="partners">الشركاء والتوزيع</a><a href="#todo" data-v="todo">التحسينات</a><a href="#prefs" data-v="prefs">الإعدادات</a>
+  <a href="#home" data-v="home">الرئيسية</a><a href="#goals" data-v="goals">الأهداف</a><a href="#sell" data-v="sell">بيع سريع</a><a href="#stock" data-v="stock">المخزون</a><a href="#expenses" data-v="expenses">المصاريف</a><a href="#customers" data-v="customers">الزبائن والدَّين</a><a href="#drawer" data-v="drawer">الدرج</a><a href="#costs" data-v="costs">تكاليف المحل</a><a href="#count" data-v="count">الجرد</a><a href="#partners" data-v="partners">الشركاء والتوزيع</a><a href="#todo" data-v="todo">التحسينات</a><a href="#prefs" data-v="prefs">الإعدادات</a>
 </div></nav>
 <main class="band"><div class="wrap" id="view"><p class="empty">جارٍ التحميل…</p></div></main>
 
@@ -169,7 +171,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const CATS=['دراي','أكل','مكافآت','عناية','رمل وفضلات','أدوات','إكسسوارات','خدمات','أخرى'];
 const ECATS=['إيجار','كهرباء وماء','رواتب','مولّدة ومحروقات','نقل وتوصيل','صيانة','تسويق','أخرى'];
 const SEED={"p01":{"n":"عطر","pc":"$","cat":"عناية","min":2,"qty":5,"cost":0.75,"unit":"عبوة","price":1.5},"p02":{"n":"بودرة","pc":"$","cat":"عناية","min":2,"qty":5,"cost":0.75,"unit":"عبوة","price":1.5},"p03":{"n":"شامبو","pc":"$","cat":"عناية","min":2,"qty":5,"cost":0.75,"unit":"عبوة","price":1.5},"p04":{"n":"شنتة قطط","pc":"$","cat":"إكسسوارات","min":1,"qty":2,"cost":10,"unit":"قطعة","price":20},"p05":{"n":"ليتر بوكس صغير","pc":"$","cat":"رمل وفضلات","min":2,"qty":5,"cost":3.25,"unit":"قطعة","price":6.5},"p06":{"n":"مجرود فضلات","pc":"$","cat":"رمل وفضلات","min":10,"qty":30,"cost":0.2,"unit":"قطعة","price":0.4},"p07":{"n":"بوكس صغير","pc":"$","cat":"إكسسوارات","min":2,"qty":5,"cost":3,"unit":"قطعة","price":6},"p08":{"n":"بوكس وسط","pc":"$","cat":"إكسسوارات","min":2,"qty":5,"cost":3.5,"unit":"قطعة","price":7},"p09":{"n":"بوكس كبير","pc":"$","cat":"إكسسوارات","min":1,"qty":2,"cost":5,"unit":"قطعة","price":10},"p10":{"n":"شوربة بيست (ظرف)","pc":"$","pp":0,"cat":"مكافآت","min":3,"per":24,"qty":8,"cost":10,"unit":"علبة","price":20},"p11":{"n":"عصارة لي باو مكافأة","pc":"$","pp":0,"cat":"مكافآت","min":2,"per":12,"qty":6,"cost":8.5,"unit":"علبة","price":17},"p12":{"n":"مكافأة سائلة","pc":"$","cat":"مكافآت","min":2,"qty":4,"cost":9,"unit":"قطعة","price":18},"p13":{"n":"كرانشي بيسترو","pc":"$","pp":0,"cat":"مكافآت","min":1,"per":12,"qty":2,"cost":9,"unit":"علبة","price":18},"p14":{"n":"مكافأة ميمي","pc":"$","cat":"مكافآت","min":10,"qty":50,"cost":0.35,"unit":"قطعة","price":0.7},"p15":{"n":"حب نفس","pc":"$","cat":"أخرى","min":15,"qty":100,"cost":0.37,"unit":"قطعة","price":0.74},"p16":{"n":"هوت دوغ","pc":"$","pp":0,"cat":"مكافآت","min":2,"per":30,"qty":5,"cost":2.5,"unit":"كيس","price":5},"p17":{"n":"مقص أظافر صغير","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":0.9,"unit":"قطعة","price":1.8},"p18":{"n":"مقص أظافر وسط","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":1,"unit":"قطعة","price":2},"p19":{"n":"مقص مع مبرد","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":1.1,"unit":"قطعة","price":2.2},"p20":{"n":"مشط فك عقد مع مقص ومبرد","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":2.5,"unit":"قطعة","price":5},"p21":{"n":"عضم تريت أبيض","pc":"$","cat":"مكافآت","min":15,"qty":180,"cost":0.122222,"unit":"قطعة","price":0.244444},"p22":{"n":"دراي انجوي","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.7333,"p200":15000,"unit":"كغ","price":3.4666},"p23":{"n":"دراي ترند لاين","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2.0667,"unit":"كغ","price":4.1334},"p24":{"n":"دراي برو تشويس سمك","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2.6667,"unit":"كغ","price":5.3334},"p25":{"n":"دراي ريفلكس تشكن","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2.4,"unit":"كغ","price":4.8},"p26":{"n":"دراي بيست موف","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2,"unit":"كغ","price":4},"p27":{"n":"دراي كاتس قلوب","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.6667,"unit":"كغ","price":3.3334},"p28":{"n":"دراي كاتس سمك","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.6667,"unit":"كغ","price":3.3334},"p29":{"n":"دراي كاتس ملون","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.6667,"unit":"كغ","price":3.3334},"p30":{"n":"دراي كاتس حبة مفتوحة","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.8667,"unit":"كغ","price":3.7334},"s01":{"n":"حمّام - صغير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":60000},"s02":{"n":"حلاقة - صغير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":60000},"s03":{"n":"تجميل كامل - صغير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":120000},"s04":{"n":"حمّام - كبير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":100000},"s05":{"n":"حلاقة - كبير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":100000},"s06":{"n":"تجميل كامل - كبير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":200000}};
-const S={products:{},sales:{},expenses:{},counts:{},draws:{},todo:{},customers:{},payments:{},closes:{},settings:{cur:'ل.س',shop:'OH MY DOG',rate:0,rent:300,tap:[30,15,5,50],salary:{n:'',amt:0,cur:'$'},partners:[{n:'لين وعلي',pct:50,cap:0},{n:'زين وجولي',pct:50,cap:0}]}};
+const S={products:{},sales:{},expenses:{},counts:{},draws:{},todo:{},customers:{},payments:{},closes:{},costs:{},settings:{cur:'ل.س',shop:'OH MY DOG',rate:0,rent:300,tap:[30,15,5,50],salary:{n:'',amt:0,cur:'$'},partners:[{n:'لين وعلي',pct:50,cap:0},{n:'زين وجولي',pct:50,cap:0}]}};
 let custSel='',cq='',cOnly=false,cView='',editC=null,cFromSell=false,stCat='الكل',sv='list';try{sv=localStorage.getItem('omd-sv')||'list'}catch(e){}
 let db=null,loaded=false,view='home',cart={},disc=0,pay='كاش',cat='الكل',q='',sq='',month='',editId=null,recvId=null,draft={};
 const num=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US');
@@ -354,7 +356,7 @@ function bagHint(){unitUI();mkHint();const f=$('#pform'),p={price:+f.price.value
 $('#pform').addEventListener('input',e=>{const f=$('#pform');if(e.target===f.pc){if(f.cc.value===f.pc.dataset.prev)f.cc.value=f.pc.value;f.pc.dataset.prev=f.pc.value}if(e.target===f.price)f.price.dataset.auto='';const per=+f.per.value;if(per>0){if(e.target===f.qp)f.qty.value=f.qp.value===''?'':Math.round(+f.qp.value/per*1e6)/1e6;else if(e.target===f.qty||e.target===f.per)f.qp.value=f.qty.value===''?'':Math.round(+f.qty.value*per)}if((e.target===f.mk&&+f.cost.value>0)||([f.cost,f.cc,f.pc].includes(e.target)&&(f.price.value===''||f.price.dataset.auto==='1'))){const q={cost:+f.cost.value||0,cc:f.cc.value,pc:f.pc.value,mk:f.mk.value};f.price.value=q.cost>0?(autoPrice(q)||''):'';f.price.dataset.auto='1'}bagHint()});
 async function seed(){for(const[id,o]of Object.entries(SEED))await put('products',id,{...o});toast('تمت إضافة الجرد مع الأسعار')}
 
-const TODO_SEED=['ختامة أكياس (لإغلاق أكياس 200 و400غ)','ميزان رقمي دقيق للتعبئة','أكياس 200 و400غ مطبوع عليها شعار المحل','ملصقات أسعار وطابعة ملصقات','مجفف شعر للحيوانات (بلوَر)','طاولة تجميل قابلة للتعديل','حوض حمّام مرتفع للكلاب','رفوف عرض للأكل والإكسسوارات','بطاقة ولاء: الحمّام العاشر مجاني','حساب واتساب بزنس وإنستغرام للمحل'];
+const TODO_SEED=['طاولة للحيوانات (للفحص والتجميل)','زاوية تصوير للحيوانات (خلفية وإضاءة)','قارمة (لافتة) للمحل','ختامة أكياس (لإغلاق أكياس 200 و400غ)','ميزان رقمي دقيق للتعبئة','أكياس 200 و400غ مطبوع عليها شعار المحل','ملصقات أسعار وطابعة ملصقات','مجفف شعر للحيوانات (بلوَر)','طاولة تجميل قابلة للتعديل','حوض حمّام مرتفع للكلاب','رفوف عرض للأكل والإكسسوارات','بطاقة ولاء: الحمّام العاشر مجاني','حساب واتساب بزنس وإنستغرام للمحل'];
 async function seedTodo(){let i=0;for(const n of TODO_SEED)await put('todo','t'+uid()+(i++),{n,amt:0,done:false,t:Date.now()+i});toast('تمت إضافة الاقتراحات')}
 function todo(){
   const all=Object.entries(S.todo).sort((a,b)=>(a[1].done-b[1].done)||(a[1].t-b[1].t)),open=all.filter(([,o])=>!o.done),need=sum(open,([,o])=>o.amt);
@@ -421,6 +423,61 @@ function drawer(){
 }
 const diffTxt=d=>Math.abs(d)<1?'✓ الدرج مضبوط':d<0?`<span class="neg">ناقص ${esc(mtxt(-d))}</span>`:`<span style="color:var(--moss2)">زائد ${esc(mtxt(d))}</span>`;
 function drCount(f){const cs=+f.cs.value||0,cu=+f.cu.value||0,usd=cu?toBase(cu,'$'):0;return isNaN(usd)?NaN:(base()==='ل.س'?cs:toBase(cs,'ل.س'))+usd}
+
+/* break-even: monthly fixed costs ÷ gross margin of sales */
+const monthlyCosts=()=>sum(Object.values(S.costs).filter(c=>c.kind==='m'),c=>c.amt);
+const planFixed=()=>rentM()+salM()+monthlyCosts();
+const workDays=()=>+S.settings.wd||30;
+function marginRatio(){const since=Date.now()-30*864e5,ss=Object.values(S.sales).filter(x=>x.t>=since),rev=sum(ss,x=>x.total);
+  if(rev>0)return{v:Math.max(.05,sum(ss,x=>x.profit)/rev),src:'من مبيعات آخر 30 يوماً'};
+  const st=list().filter(p=>!p.svc&&bc(p)>0),r=sum(st,p=>p.bulk?bagP(p,200)*5:+p.per>0?pieceP(p)*p.per:sp(p)),c=sum(st,p=>bc(p));
+  return r>0?{v:Math.max(.05,(r-c)/r),src:'تقديري من أسعار المخزون (لا مبيعات بعد)'}:{v:.5,src:'تقديري'}}
+const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+1)%7));return d.getTime()};
+function goals(){
+  const M=marginRatio(),fx=planFixed(),beM=fx/M.v,wd=workDays(),beD=beM/wd,beW=beD*Math.min(7,wd/30*7),G=S.settings.goals||{};
+  const now=Date.now(),sales=Object.values(S.sales),td=dk(now),m=mk(now),ws=weekStart();
+  const rows=[['اليوم',sum(sales.filter(x=>dk(x.t)===td),x=>x.total),beD,+G.d||0,'d'],['هذا الأسبوع (من السبت)',sum(sales.filter(x=>x.t>=ws),x=>x.total),beW,+G.w||0,'w'],['هذا الشهر',sum(sales.filter(x=>mk(x.t)===m),x=>x.total),beM,+G.m||0,'m']];
+  const card=([l,v,be,g,k])=>{const top=Math.max(v,be,g)||1,pct=x=>Math.min(100,x/top*100);
+    return `<div class="card" id="g-${k}"><h2 style="margin-top:0">${l}</h2><div class="total" style="margin:6px 0"><span>المبيعات</span>${money(v)}</div>
+    <div class="gbar"><i style="width:${pct(v)}%;background:${v>=be?'var(--moss2)':'var(--oak)'}"></i>${be>0?`<b style="inset-inline-start:${pct(be)}%" title="نقطة التعادل"></b>`:''}${g>0?`<b class="gl" style="inset-inline-start:${pct(g)}%" title="الهدف"></b>`:''}</div>
+    <div class="row"><span>نقطة التعادل</span><span class="num">${esc(mtxt(be))}</span></div>
+    <div class="row"><span>الهدف</span><span class="num">${g?esc(mtxt(g)):'<span class="muted">لم يُحدَّد</span>'}</span></div>
+    <p style="margin:8px 0 0;font-weight:600">${!fx?'<span class="muted">أدخل تكاليف المحل الشهرية لحساب نقطة التعادل</span>':v>=be?'<span style="color:var(--moss2)">✓ تجاوزت نقطة التعادل</span>':`<span class="neg">باقي ${esc(mtxt(be-v))} لتغطية التكاليف</span>`}${g?(v>=g?' · <span style="color:var(--moss2)">🎯 وصلت للهدف</span>':` · باقي ${esc(mtxt(g-v))} للهدف`):''}</p></div>`};
+  return `<h1>الأهداف ونقطة التعادل</h1><div class="kpis3">${rows.map(card).join('')}</div>
+  <div class="two"><div class="card"><h2>كيف تُحسب نقطة التعادل؟</h2>
+    <div class="row"><span>تكاليف ثابتة شهرية</span><span class="num">${esc(mtxt(fx))}</span></div>
+    <small class="muted">إيجار ${esc(mtxt(rentM()))}${salM()?' + راتب '+esc(mtxt(salM())):''} + تكاليف شهرية ${esc(mtxt(monthlyCosts()))} (من «تكاليف المحل»)</small>
+    <div class="row"><span>هامش الربح من المبيعات</span><span class="num">${Math.round(M.v*100)}%</span></div><small class="muted">${M.src}</small>
+    <div class="row"><span>مبيعات الشهر اللازمة</span><span class="num">${esc(mtxt(beM))}</span></div>
+    <p class="muted" style="font-size:13px">= التكاليف الثابتة ÷ الهامش. تحت هذا الرقم تخسر، وفوقه يبدأ الربح الصافي.</p></div>
+  <form class="card form" id="gform"><h2 style="grid-column:1/-1;margin:0">حدّد أهدافك (بالـ${esc(base())})</h2>
+    <label>هدف يومي<input name="d" type="number" step="any" inputmode="decimal" value="${G.d||''}" placeholder="${Math.round(beD*1.5)}"></label>
+    <label>هدف أسبوعي<input name="w" type="number" step="any" inputmode="decimal" value="${G.w||''}" placeholder="${Math.round(beW*1.5)}"></label>
+    <label>هدف شهري<input name="m" type="number" step="any" inputmode="decimal" value="${G.m||''}" placeholder="${Math.round(beM*1.5)}"></label>
+    <label>أيام العمل بالشهر<input name="wd" type="number" step="1" inputmode="numeric" value="${wd}"></label>
+    <p class="muted" style="grid-column:1/-1;margin:0;font-size:13px">الاقتراح الرمادي = نقطة التعادل × 1.5</p>
+    <button class="pri" style="grid-column:1/-1">حفظ الأهداف</button></form></div>`;
+}
+function costs(){
+  const all=Object.entries(S.costs).sort((a,b)=>b[1].t-a[1].t),mo=all.filter(([,c])=>c.kind==='m'),on=all.filter(([,c])=>c.kind!=='m');
+  const once=sum(on,([,c])=>c.amt),net=sum(months(),m=>alloc(m).net),pb=once>0?Math.max(0,Math.min(100,net/once*100)):0;
+  const row=([id,c])=>`<div class="row"><div><b>${esc(c.n)}</b>${c.note?`<br><small class="muted">${esc(c.note)}</small>`:''}</div><div style="display:flex;gap:8px;align-items:center">${money(c.amt,true,c.r)}<button class="warn" data-cdel="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">حذف</button></div></div>`;
+  return `<h1>تكاليف المحل</h1>
+  <form class="card form" id="kform" style="margin-bottom:14px">
+    <label style="grid-column:1/-1">البند<input name="n" required placeholder="مثال: ديكور، كهرباء شهرية، رخصة…"></label>
+    <label>المبلغ<span style="display:flex;gap:6px;margin-top:4px"><input name="amt" type="number" step="any" inputmode="decimal" required style="margin:0">${curSel('ac')}</span></label>
+    <label>النوع<select name="kind"><option value="o">تأسيس (مرة واحدة)</option><option value="m">شهري ثابت</option></select></label>
+    <label style="grid-column:1/-1">ملاحظة<input name="note" placeholder="اختياري"></label>
+    <button class="pri" style="grid-column:1/-1">إضافة</button></form>
+  <div class="two" style="margin-top:0">
+  <div class="card"><h2>تكاليف شهرية ثابتة: ${esc(mtxt(planFixed()))}</h2>
+    <div class="row"><span>الإيجار <small class="muted">(من الإعدادات)</small></span>${money(rentM())}</div>${salM()?`<div class="row"><span>راتب</span>${money(salM())}</div>`:''}
+    ${mo.map(row).join('')||'<p class="empty" style="padding:10px">أضف الكهرباء والإنترنت والمولّدة…</p>'}
+    <p class="muted" style="font-size:13px">تُستخدم لحساب نقطة التعادل في «الأهداف». المبالغ المدفوعة فعلاً تُسجَّل في «المصاريف».</p></div>
+  <div class="card"><h2>تكاليف التأسيس: ${esc(mtxt(once))}</h2>
+    ${on.map(row).join('')||'<p class="empty" style="padding:10px">لا بنود بعد</p>'}
+    ${once>0?`<div style="margin-top:12px"><div class="row"><span>استرداد رأس المال من صافي الربح</span><span class="num">${Math.round(pb)}%</span></div><div class="bar"><i style="width:${pb}%;background:var(--moss2)"></i></div><small class="muted">صافي الربح حتى الآن ${esc(mtxt(net))} من ${esc(mtxt(once))}</small></div>`:''}</div></div>`;
+}
 
 function expenses(){
   const ex=Object.entries(S.expenses).filter(([,e])=>mk(e.t)===month).sort((a,b)=>b[1].t-a[1].t),tot=sum(ex,([,e])=>e.amt);
@@ -537,11 +594,11 @@ function render(){
   $('#dateLine').textContent=new Date().toLocaleDateString('ar-SY-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   const a=document.activeElement,fid=a&&a.id,pos=a&&a.selectionStart;
-  $('#view').innerHTML=({home,sell,stock,customers,drawer,expenses,count,partners,todo,prefs})[view]();
+  $('#view').innerHTML=({home,goals,sell,stock,customers,drawer,expenses,costs,count,partners,todo,prefs})[view]();
   const c=$('#chart');if(c){ro.disconnect();ro.observe(c);drawChart()}
   if(fid&&document.getElementById(fid)&&a.tagName==='INPUT'){const el=document.getElementById(fid);el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}
 }
-function route(){const h=location.hash.slice(1);view=['home','sell','stock','customers','drawer','expenses','count','partners','todo','prefs'].includes(h)?h:'home';render();scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);view=['home','goals','sell','stock','customers','drawer','expenses','costs','count','partners','todo','prefs'].includes(h)?h:'home';render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 
 const V=$('#view');let pending=false;
@@ -558,6 +615,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   else if(d.paydel)ask('حذف هذه الدفعة؟').then(y=>y&&del('payments',d.paydel));
   else if(b.id==='newC')openC(null);
   else if(b.id==='newCs')openC(null,true);
+  else if(d.cdel)ask('حذف هذا البند؟').then(y=>y&&del('costs',d.cdel));
   else if(d.stcat){stCat=d.stcat;render()}
   else if(d.sv){sv=d.sv;try{localStorage.setItem('omd-sv',sv)}catch(x){}render()}
   else if(d.tdone){const o=S.todo[d.tdone];put('todo',d.tdone,{...o,done:!o.done})}
@@ -598,6 +656,8 @@ V.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='payform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;put('payments','y'+uid(),{t:Date.now(),c:cView,amt,pay:f.pay.value,r:rate()});toast('تم تسجيل الدفعة: '+mtxt(amt))}
   if(f.id==='drform'){const counted=drCount(f);if(isNaN(counted))return toast('أدخل سعر الصرف أولاً');const open=+f.open.value||0,expv=open+(+f.dataset.rest||0),day=dk(Date.now());
     put('closes','k'+day.replace(/-/g,'_'),{t:Date.now(),day,open,cs:+f.cs.value||0,cu:+f.cu.value||0,counted,exp:expv,diff:counted-expv,left:f.left.value===''?counted:+f.left.value,note:f.note.value.trim(),r:rate()});toast(Math.abs(counted-expv)<1?'تم الجرد: الدرج مضبوط':'تم حفظ الجرد')}
+  if(f.id==='gform'){saveSettings({goals:{d:+f.d.value||0,w:+f.w.value||0,m:+f.m.value||0},wd:Math.max(1,Math.min(31,+f.wd.value||30))});toast('تم حفظ الأهداف')}
+  if(f.id==='kform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');const n=f.n.value.trim();if(!n||!(amt>0))return;put('costs','k'+uid(),{n,amt,kind:f.kind.value,note:f.note.value.trim(),t:Date.now(),r:rate()});toast('تمت الإضافة')}
   if(f.id==='tform'){const amt=f.amt.value===''?0:toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');const n=f.n.value.trim();if(!n)return;put('todo','t'+uid(),{n,amt,done:false,t:Date.now()});toast('أُضيف البند')}
   if(f.id==='eform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;const[y,m,d]=f.d.value.split('-').map(Number),now=new Date(),t=new Date(y,m-1,d,now.getHours(),now.getMinutes()).getTime();put('expenses','e'+uid(),{t,cat:f.cat.value,amt,note:f.note.value.trim(),r:rate(),dr:f.dr.value==='1'});toast('تمت إضافة المصروف')}
   if(f.id==='sform'){const r=+f.rate.value||0;saveSettings({shop:f.shop.value.trim()||'OH MY DOG',cur:f.cur.value,rent:+f.rent.value||0,mk:f.mk.value===''?100:+f.mk.value,...(r&&r!==rate()?{rate:r,rates:{...(S.settings.rates||{}),[tdk()]:r}}:{})});toast('تم الحفظ')}
@@ -673,7 +733,7 @@ async function init(){
   if(!db){loadLocal();loaded=true;setStatus('محفوظ على هذا الجهاز');render();return}
   setStatus('جارٍ المزامنة…');let got=0;
   const timer=setTimeout(()=>setStatus('تعذّر الوصول للبيانات بعد'),10000);
-  const done=()=>{if(++got>=10){loaded=true;clearTimeout(timer);setStatus('متزامن')}};
+  const done=()=>{if(++got>=11){loaded=true;clearTimeout(timer);setStatus('متزامن')}};
   const seen=new Set();
   const sub=(ref,key,tag)=>ref.onSnapshot(s=>{
     if(key)S[key]=Object.fromEntries(s.docs.map(x=>[x.id,{...x.data()}]));else if(s.exists)S.settings={...S.settings,...s.data()};
@@ -686,6 +746,7 @@ async function init(){
   sub(db.collection('counts').orderBy('t','desc').limit(200),'counts','c');
   sub(db.collection('draws').orderBy('t','desc').limit(500),'draws','d');
   sub(db.collection('todo'),'todo','t');
+  sub(db.collection('costs'),'costs','x');
   sub(db.collection('customers'),'customers','u');
   sub(db.collection('payments').orderBy('t','desc').limit(2000),'payments','y');
   sub(db.collection('closes').orderBy('t','desc').limit(400),'closes','k');
