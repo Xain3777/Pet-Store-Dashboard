@@ -271,8 +271,8 @@ await p.click('[data-sv=grid]');ok((await p.$$('#view .sc')).length>=1,'grid vie
 // improvements list
 await go(p,'#todo');await p.click('#tseed');await p.waitForTimeout(200);ok((await txt(p,'#view')).includes('ختامة أكياس'),'suggestions added');
 await p.fill('#tform [name=n]','لافتة جديدة');await p.fill('#tform [name=amt]','500000');await p.click('#tform button.pri');await p.waitForTimeout(100);
-ok((await txt(p,'h1')).includes('14 بند'),'14 items');const tid=Object.entries((await S(p)).todo).find(([,o])=>o.n==='لافتة جديدة')[0];
-await p.click(`[data-tdone="${tid}"]`);await p.waitForTimeout(100);eq((await S(p)).todo[tid].done,true,'marked done');ok((await txt(p,'h1')).includes('13 بند'),'open count drops');
+ok((await txt(p,'h1')).includes('45 بند'),'45 items');const tid=Object.entries((await S(p)).todo).find(([,o])=>o.n==='لافتة جديدة')[0];
+await p.click(`[data-tdone="${tid}"]`);await p.waitForTimeout(100);eq((await S(p)).todo[tid].done,true,'marked done');ok((await txt(p,'h1')).includes('44 بند'),'open count drops');
 
 await go(p,'#stock');await p.click('[data-recv=p01]');ok(await p.isHidden('#big'),'big-sack hidden for normal item');await p.click('#rdCancel');
 
@@ -524,6 +524,22 @@ await go(p,'#costs');ok((await txt(p,'#view')).includes('استرداد رأس �
 await p.click('[data-cdel]');await yes(p);eq(Object.keys((await S(p)).costs).length,1,'cost deleted');
 await p.setViewportSize({width:360,height:800});for(const h of['#goals','#costs']){await go(p,h);ok(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),'no overflow '+h)}
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
+cur='27 grouped checklist + home shortcuts';
+{const p=await open({hash:'#todo'});await p.click('#tseed');await p.waitForTimeout(300);
+const v=await txt(p,'#view');for(const g of['تجهيزات المحل','الشكل والهوية','النظافة والأمان','منتجات نضيفها','خدمات نضيفها','التسويق','الموقع'])ok(v.includes(g),'group '+g);
+ok(v.includes('0/9'),'equipment progress 0/9');eq(Object.keys((await S(p)).todo).length,44,'44 seeded');
+ok(!(await p.$('#tseed')),'no reseed button when complete');
+await p.selectOption('#tform [name=g]','svc');await p.fill('#tform [name=n]','حلاقة قطط');await p.click('#tform button.pri');await p.waitForTimeout(150);
+const nid=Object.entries((await S(p)).todo).find(([,o])=>o.n==='حلاقة قطط')[0];eq((await S(p)).todo[nid].g,'svc','group saved');
+const tid=Object.entries((await S(p)).todo).find(([,o])=>o.n==='ميزان رقمي دقيق للتعبئة')[0];await p.click(`[data-tdone="${tid}"]`);await p.waitForTimeout(150);
+ok((await txt(p,'#view')).includes('1/9'),'progress 1/9');eq(await p.getAttribute(`[data-tdone="${tid}"]`,'aria-checked'),'true','checkbox checked');
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));const k=Object.keys(s.todo).find(k=>s.todo[k].n==='ألعاب');delete s.todo[k];localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
+ok(await p.$('#tseed'),'reseed button when items missing');await p.click('#tseed');await p.waitForTimeout(200);eq(Object.keys((await S(p)).todo).length,45,'only missing re-added');
+await p.goto(U+'#home');await p.waitForTimeout(300);const sh=await p.$$eval('.short a',a=>a.map(x=>x.getAttribute('href')));
+eq(sh.length,11,'11 shortcuts');ok(sh.includes('#stock')&&sh.includes('#todo'),'shortcut links');ok((await txt(p,'.short')).includes('44 بند'),'todo count on shortcut');
+await p.click('.short a[href="#sell"]');await p.waitForTimeout(150);ok(await p.$eval('nav a[data-v=sell]',a=>a.classList.contains('on')),'shortcut opens page');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
