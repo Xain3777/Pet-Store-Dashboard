@@ -486,6 +486,21 @@ ok(await p.isVisible('[data-stcat="أكل"]'),'storage chip for أكل');await p
 await go(p,'#sell');ok(await p.isVisible('[data-cat="أكل"]'),'sell chip for أكل');
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
 
+cur='25 sub-pack (sachet) selling';
+{let p=await open();await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(200);
+await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(300);
+await p.click('#rateP');await p.fill('#xform [name=r]','15350');await p.click('#xform button.pri');await p.waitForTimeout(100);
+const id='p12';await p.click(`[data-edit=${id}]`);await p.selectOption('#pform [name=unit]','علبة');await p.fill('#pform [name=qty]','4');await p.fill('#pform [name=per]','125');await p.fill('#pform [name=pp]','2000');
+ok(await p.isVisible('#subF'),'sub-pack fields shown');await p.fill('#pform [name=sq2]','5');await p.fill('#pform [name=sp2]','12000');await p.click('#pform button.pri');await p.waitForTimeout(100);
+const o=(await S(p)).products[id];eq(o.sub.n,'ظرف','default name ظرف');eq(o.sub.q,5,'5 per sachet');eq(o.sub.p,12000,'sachet price');
+ok((await txt(p,`#view tr:has([data-edit=${id}])`)).includes('12,000'),'storage shows sachet price');
+await go(p,'#sell');ok(await p.isVisible(`[data-add="${id}|s"]`),'sachet tile');ok((await txt(p,`[data-add="${id}|s"]`)).includes('100 ظرف'),'100 sachets available');
+await p.click(`[data-add="${id}|s"]`);await p.click(`[data-add="${id}|p"]`);eq(await p.inputValue(`[data-price="${id}|s"]`),'12000','sachet price in cart');
+await p.click('#checkout');await p.waitForTimeout(250);near((await S(p)).products[id].qty,4-6/125,'stock −6 pieces');
+const sl=Object.values((await S(p)).sales)[0];eq(sl.total,14000,'12,000 + 2,000');ok(sl.items.some(l=>l.n.includes('ظرف')),'line labelled ظرف');
+await p.click('[data-undo]');await yes(p);near((await S(p)).products[id].qty,4,'undo restores');
+ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
