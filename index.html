@@ -66,6 +66,7 @@ label{display:block;font-size:14px;color:var(--mute)}label input,label select{ma
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tk .ck{min-height:30px;width:30px;padding:0;border-radius:9px;border:2px solid var(--line);color:#fff;font-size:16px}.tk.dn .ck{background:var(--moss);border-color:var(--moss)}.tk.dn span{text-decoration:line-through;color:var(--mute)}.tk{align-items:center}
 .short{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-bottom:16px}.short a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:14px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;line-height:1.3}.short a i{font-style:normal;font-size:26px}.short a small{color:var(--mute);font-weight:500;font-size:12px}.short a:hover{border-color:var(--oak)}
+.past{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:var(--oakl);color:var(--ink);font-weight:600;font-size:14px}
 .kpis3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}.kpis3 .card{margin:0}
 .gbar{position:relative;height:14px;background:var(--line);border-radius:99px;margin:10px 0 6px}.gbar i{display:block;height:100%;border-radius:99px}.gbar b{position:absolute;top:-4px;width:3px;height:22px;background:var(--coral);border-radius:2px;transform:translateX(50%)}.gbar b.gl{background:var(--ink)}
 .sc{display:flex;flex-direction:column;gap:6px;margin:0}.sc.low{border-color:var(--coral)}.sc .acts{margin-top:auto}
@@ -176,7 +177,7 @@ const ECATS=['إيجار','كهرباء وماء','رواتب','مولّدة و�
 const SEED={"p01":{"n":"عطر","pc":"$","cat":"عناية","min":2,"qty":5,"cost":0.75,"unit":"عبوة","price":1.5},"p02":{"n":"بودرة","pc":"$","cat":"عناية","min":2,"qty":5,"cost":0.75,"unit":"عبوة","price":1.5},"p03":{"n":"شامبو","pc":"$","cat":"عناية","min":2,"qty":5,"cost":0.75,"unit":"عبوة","price":1.5},"p04":{"n":"شنتة قطط","pc":"$","cat":"إكسسوارات","min":1,"qty":2,"cost":10,"unit":"قطعة","price":20},"p05":{"n":"ليتر بوكس صغير","pc":"$","cat":"رمل وفضلات","min":2,"qty":5,"cost":3.25,"unit":"قطعة","price":6.5},"p06":{"n":"مجرود فضلات","pc":"$","cat":"رمل وفضلات","min":10,"qty":30,"cost":0.2,"unit":"قطعة","price":0.4},"p07":{"n":"بوكس صغير","pc":"$","cat":"إكسسوارات","min":2,"qty":5,"cost":3,"unit":"قطعة","price":6},"p08":{"n":"بوكس وسط","pc":"$","cat":"إكسسوارات","min":2,"qty":5,"cost":3.5,"unit":"قطعة","price":7},"p09":{"n":"بوكس كبير","pc":"$","cat":"إكسسوارات","min":1,"qty":2,"cost":5,"unit":"قطعة","price":10},"p10":{"n":"شوربة بيست (ظرف)","pc":"$","pp":0,"cat":"مكافآت","min":3,"per":24,"qty":8,"cost":10,"unit":"علبة","price":20},"p11":{"n":"عصارة لي باو مكافأة","pc":"$","pp":0,"cat":"مكافآت","min":2,"per":12,"qty":6,"cost":8.5,"unit":"علبة","price":17},"p12":{"n":"مكافأة سائلة","pc":"$","cat":"مكافآت","min":2,"qty":4,"cost":9,"unit":"قطعة","price":18},"p13":{"n":"كرانشي بيسترو","pc":"$","pp":0,"cat":"مكافآت","min":1,"per":12,"qty":2,"cost":9,"unit":"علبة","price":18},"p14":{"n":"مكافأة ميمي","pc":"$","cat":"مكافآت","min":10,"qty":50,"cost":0.35,"unit":"قطعة","price":0.7},"p15":{"n":"حب نفس","pc":"$","cat":"أخرى","min":15,"qty":100,"cost":0.37,"unit":"قطعة","price":0.74},"p16":{"n":"هوت دوغ","pc":"$","pp":0,"cat":"مكافآت","min":2,"per":30,"qty":5,"cost":2.5,"unit":"كيس","price":5},"p17":{"n":"مقص أظافر صغير","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":0.9,"unit":"قطعة","price":1.8},"p18":{"n":"مقص أظافر وسط","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":1,"unit":"قطعة","price":2},"p19":{"n":"مقص مع مبرد","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":1.1,"unit":"قطعة","price":2.2},"p20":{"n":"مشط فك عقد مع مقص ومبرد","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":2.5,"unit":"قطعة","price":5},"p21":{"n":"عضم تريت أبيض","pc":"$","cat":"مكافآت","min":15,"qty":180,"cost":0.122222,"unit":"قطعة","price":0.244444},"p22":{"n":"دراي انجوي","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.7333,"p200":15000,"unit":"كغ","price":3.4666},"p23":{"n":"دراي ترند لاين","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2.0667,"unit":"كغ","price":4.1334},"p24":{"n":"دراي برو تشويس سمك","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2.6667,"unit":"كغ","price":5.3334},"p25":{"n":"دراي ريفلكس تشكن","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2.4,"unit":"كغ","price":4.8},"p26":{"n":"دراي بيست موف","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2,"unit":"كغ","price":4},"p27":{"n":"دراي كاتس قلوب","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.6667,"unit":"كغ","price":3.3334},"p28":{"n":"دراي كاتس سمك","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.6667,"unit":"كغ","price":3.3334},"p29":{"n":"دراي كاتس ملون","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.6667,"unit":"كغ","price":3.3334},"p30":{"n":"دراي كاتس حبة مفتوحة","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.8667,"unit":"كغ","price":3.7334},"s01":{"n":"حمّام - صغير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":60000},"s02":{"n":"حلاقة - صغير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":60000},"s03":{"n":"تجميل كامل - صغير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":120000},"s04":{"n":"حمّام - كبير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":100000},"s05":{"n":"حلاقة - كبير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":100000},"s06":{"n":"تجميل كامل - كبير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":200000}};
 const S={products:{},sales:{},expenses:{},counts:{},draws:{},todo:{},customers:{},payments:{},closes:{},costs:{},settings:{cur:'ل.س',shop:'OH MY DOG',rate:0,rent:300,tap:[30,15,5,50],salary:{n:'',amt:0,cur:'$'},partners:[{n:'لين وعلي',pct:50,cap:0},{n:'زين وجولي',pct:50,cap:0}]}};
 let custSel='',cq='',cOnly=false,cView='',editC=null,cFromSell=false,stCat='الكل',sv='list';try{sv=localStorage.getItem('omd-sv')||'list'}catch(e){}
-let db=null,loaded=false,view='home',cart={},disc=0,pay='كاش',cat='الكل',q='',sq='',month='',editId=null,recvId=null,draft={};
+let db=null,loaded=false,view='home',cart={},disc=0,sday='',dday='',pay='كاش',cat='الكل',q='',sq='',month='',editId=null,recvId=null,draft={};
 const num=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US');
 let show='ل.س';try{show=localStorage.getItem('omd-show')||'ل.س'}catch(e){}
 const rate=()=>+S.settings.rate||0,base=()=>S.settings.cur==='$'?'$':'ل.س';
@@ -213,6 +214,7 @@ const mtxt=(n,r)=>{const v=conv(n,show,r);return v===null?fmt(n,base()):fmt(v,sh
 const money=(n,alt=true,r)=>{const v=conv(n,show,r),o=conv(n,other(show),r);if(v===null)return `<span class="num">${fmt(n,base())}</span>`;return `<span class="num">${fmt(v,show)}${alt&&o!==null?`<span class="alt">${fmt(o,other(show))}</span>`:''}</span>`};
 const toBase=(n,c)=>{n=+n||0;if(c===base())return n;if(!rate())return NaN;return c==='$'?n*rate():n/rate()};
 const curSel=(name)=>`<select name="${name}" aria-label="العملة" style="width:auto;flex:none">${['ل.س','$'].map(c=>`<option ${c===base()?'selected':''}>${c}</option>`).join('')}</select>`;
+const dayT=(v,now)=>{const[y,m,d]=String(v).split('-').map(Number);if(v===tdk()&&now!==false)return Date.now();const n=new Date();return new Date(y,m-1,d,12,n.getMinutes(),n.getSeconds()).getTime()};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const mk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -291,7 +293,7 @@ const ro=new ResizeObserver(drawChart);
 
 function sell(){
   const lines=Object.entries(cart),sub=sum(lines,([,l])=>l.q*l.p),tot=Math.max(0,sub-disc);
-  const td=dk(Date.now()),recent=Object.entries(S.sales).filter(([,s])=>dk(s.t)===td).sort((a,b)=>b[1].t-a[1].t);
+  const td=dk(sday&&sday!==tdk()?dayT(sday):Date.now()),recent=Object.entries(S.sales).filter(([,s])=>dk(s.t)===td).sort((a,b)=>b[1].t-a[1].t);
   return `<h1>بيع سريع</h1><div class="pos"><div>
     <div class="tools"><input id="q" type="search" placeholder="ابحث عن صنف…" value="${esc(q)}" aria-label="بحث"></div>
     <div class="chips">${['الكل',...CATS].map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}</div>
@@ -300,13 +302,15 @@ function sell(){
       ${lines.length?lines.map(([id,l])=>`<div class="cl"><b>${esc(lineName(id))}</b>${money(l.q*l.p,false)}
         <div class="qty"><button data-dec="${esc(id)}" aria-label="إنقاص">−</button><span class="num">${num(l.q)}</span><button data-inc="${esc(id)}" aria-label="زيادة">+</button></div>
         <label style="display:flex;gap:6px;align-items:center">سعر (${base()})<input type="number" step="any" inputmode="decimal" data-price="${esc(id)}" value="${l.p||''}" placeholder="0"></label></div>`).join(''):'<p class="empty">اضغط على صنف لإضافته</p>'}
+      <label style="margin-top:12px">تاريخ البيع<span style="display:flex;gap:6px;margin-top:4px"><input id="sday" type="date" max="${tdk()}" value="${sday||tdk()}" style="margin:0">${sday&&sday!==tdk()?'<button id="sdayNow" type="button">اليوم</button>':''}</span></label>
+      ${sday&&sday!==tdk()?`<p class="past">📅 تسجيل بتاريخ سابق: ${esc(sday)}</p>`:''}
       <label style="margin-top:12px">حسم<input id="disc" type="number" step="any" inputmode="decimal" value="${disc||''}" placeholder="0"></label>
       <label style="margin-top:12px">الزبون${pay==='دَين'?' <span class="neg">(مطلوب للدَّين)</span>':' (اختياري)'}<span style="display:flex;gap:6px;margin-top:4px"><select id="cust" style="margin:0"><option value="">— بدون زبون —</option>${custs().map(c=>`<option value="${esc(c.id)}" ${c.id===custSel?'selected':''}>${esc(c.n)}${owed(c.id)>0.5?' · عليه '+esc(mtxt(owed(c.id))):''}</option>`).join('')}</select><button type="button" id="newCs" style="flex:none">+ زبون</button></span></label>
       <div class="seg">${['كاش','تحويل','دَين'].map(p=>`<button data-pay="${p}" class="${p===pay?'on':''}">${p}</button>`).join('')}</div>
       <div class="total"><span>المجموع</span>${money(tot)}</div>
       <button class="pri" id="checkout" style="width:100%" ${lines.length?'':'disabled'}>تسجيل البيع</button>
       ${lines.length?'<button id="clear" style="width:100%;margin-top:8px">إفراغ الفاتورة</button>':''}
-      <h2 style="margin-top:22px">مبيعات اليوم</h2>${recent.length?recent.map(([id,s])=>`<div class="row"><div><span class="num muted">${new Date(s.t).toLocaleTimeString('ar-SY-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</span> · ${esc((s.items||[]).map(l=>l.n).join('، '))}<br><small class="muted">${esc(s.pay||'')}</small></div><div style="text-align:end">${money(s.total,true,s.r)}<br><button class="warn" data-undo="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">تراجع</button></div></div>`).join(''):'<p class="empty">لا فواتير بعد</p>'}
+      <h2 style="margin-top:22px">${sday&&sday!==tdk()?'مبيعات '+esc(sday):'مبيعات اليوم'}</h2>${recent.length?recent.map(([id,s])=>`<div class="row"><div><span class="num muted">${new Date(s.t).toLocaleTimeString('ar-SY-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</span> · ${esc((s.items||[]).map(l=>l.n).join('، '))}<br><small class="muted">${esc(s.pay||'')}</small></div><div style="text-align:end">${money(s.total,true,s.r)}<br><button class="warn" data-undo="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">تراجع</button></div></div>`).join(''):'<p class="empty">لا فواتير بعد</p>'}
     </div></div>`;
 }
 function tiles(){
@@ -322,10 +326,10 @@ async function checkout(){
   const lines=Object.entries(cart).map(([k,l])=>{const{id,g,pc,sb,m}=ck(k),p=S.products[id]||{};return{id,...(g?{g}:{}),...(pc?{pc:1}:{}),...(sb?{sb:1}:{}),m,n:lineName(k),q:l.q,p:+l.p||0,c:bc(p)*m}});
   if(!lines.length)return;if(pay==='دَين'&&!S.customers[custSel])return toast('اختر الزبون للبيع بالدَّين');if(lines.some(l=>!l.p)&&!(await ask('بعض الأصناف سعرها صفر. تسجيل البيع على أي حال؟')))return;
   const sub=sum(lines,l=>l.q*l.p),total=Math.max(0,sub-disc),profit=total-sum(lines,l=>l.q*l.c);
-  const sale={t:Date.now(),items:lines,total,profit,disc,pay,r:rate(),...(S.customers[custSel]?{cust:custSel}:{})};cart={};disc=0;custSel='';
+  const sale={t:sday&&sday!==tdk()?dayT(sday):Date.now(),items:lines,total,profit,disc,pay,r:rate(),...(S.customers[custSel]?{cust:custSel}:{})};cart={};disc=0;custSel='';
   await put('sales','s'+uid(),sale);
   await moveStock(lines,-1);
-  toast('تم تسجيل البيع: '+mtxt(total));
+  toast('تم تسجيل البيع: '+mtxt(total)+(sday&&sday!==tdk()?' بتاريخ '+sday:''));
 }
 async function moveStock(lines,sign){const by={};for(const l of lines)by[l.id]=(by[l.id]||0)+l.q*(l.m??mult(l.g));
   for(const[id,d]of Object.entries(by)){const p=S.products[id];if(p&&!p.svc)await put('products',id,{...p,qty:Math.round(((+p.qty||0)+sign*d)*1e6)/1e6})}}
@@ -398,7 +402,7 @@ function custCard(id,c){
     <div class="acts"><button data-cedit="${esc(id)}">تعديل</button>${c.ph&&o>0.5?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${waNum(c.ph)}?text=${encodeURIComponent(msg)}">تذكير واتساب</a>`:''}<button data-cview="">إغلاق</button></div></div>
     <div class="total" style="margin:10px 0"><span>${o>=0?'المتبقي عليه':'رصيد له'}</span>${money(Math.abs(o))}</div>
     <form class="form" id="payform"><label>تسجيل دفعة<span style="display:flex;gap:6px;margin-top:4px"><input name="amt" type="number" step="any" inputmode="decimal" required style="margin:0" placeholder="${o>0.5?Math.round(o):''}">${curSel('ac')}</span></label>
-      <label>الطريقة<select name="pay"><option>كاش</option><option>تحويل</option></select></label><button class="pri">تسجيل الدفعة</button></form>
+      <label>الطريقة<select name="pay"><option>كاش</option><option>تحويل</option></select></label><label>التاريخ<input name="d" type="date" max="${tdk()}" value="${tdk()}" required></label><button class="pri">تسجيل الدفعة</button></form>
     <h2 style="margin-top:16px">السجل</h2>${ev.length?ev.map(e=>e.sale?`<div class="row"><div><span class="num muted">${new Date(e.t).toLocaleDateString('ar-SY-u-nu-latn')}</span> · ${esc((e.sale.items||[]).map(l=>l.n).join('، '))}<br><small class="${e.sale.pay==='دَين'?'neg':'muted'}">${esc(e.sale.pay)}</small></div>${money(e.sale.total,true,e.sale.r)}</div>`
       :`<div class="row"><div><span class="num muted">${new Date(e.t).toLocaleDateString('ar-SY-u-nu-latn')}</span> · <b style="color:var(--moss2)">دفعة</b> <small class="muted">${esc(e.pay.pay||'')}</small></div><div style="text-align:end">${money(e.pay.amt,true,e.pay.r)}<br><button class="warn" data-paydel="${esc(e.k)}" style="min-height:30px;font-size:13px;padding:0 8px">حذف</button></div></div>`).join(''):'<p class="empty">لا عمليات بعد</p>'}
   </div>`;
@@ -408,29 +412,32 @@ function openC(id,fromSell){editC=id;cFromSell=!!fromSell;const c=id?S.customers
 const dayK=t=>dk(t);
 function drawerCalc(day){
   const on=x=>dk(x.t)===day,sales=Object.values(S.sales).filter(on);
-  const prev=Object.values(S.closes).filter(c=>c.day!==day).sort((a,b)=>b.t-a.t)[0];
+  const cd=c=>{const[y,m,d]=String(c.day).split('-').map(Number);return new Date(y,m-1,d).getTime()},me=cd({day}),prev=Object.values(S.closes).filter(c=>cd(c)<me).sort((a,b)=>cd(b)-cd(a))[0];
   const cash=sum(sales.filter(x=>x.pay==='كاش'),x=>x.total),trans=sum(sales.filter(x=>x.pay==='تحويل'),x=>x.total),debt=sum(sales.filter(x=>x.pay==='دَين'),x=>x.total);
   const pays=Object.values(S.payments).filter(on),payCash=sum(pays.filter(y=>y.pay!=='تحويل'),y=>y.amt),payTr=sum(pays.filter(y=>y.pay==='تحويل'),y=>y.amt);
   const exp=sum(Object.values(S.expenses).filter(e=>on(e)&&fromDrawer(e)),e=>e.amt),drw=sum(Object.values(S.draws).filter(d=>on(d)&&fromDrawer(d)),d=>d.amt);
   return{prev,open:prev?+prev.left||0:0,cash,trans,debt,payCash,payTr,exp,drw};
 }
 function drawer(){
-  const day=dk(Date.now()),done=Object.values(S.closes).find(c=>c.day===day),D=drawerCalc(day),open=done?done.open:D.open,exp=open+D.cash+D.payCash-D.exp-D.drw;
-  const hist=Object.values(S.closes).sort((a,b)=>b.t-a.t).slice(0,14);
+  const dv=dday||tdk(),past=dv!==tdk(),day=dk(dayT(dv)),done=Object.values(S.closes).find(c=>c.day===day),D=drawerCalc(day),open=done?done.open:D.open,exp=open+D.cash+D.payCash-D.exp-D.drw;
+  const cdk=c=>{const[y,m,d]=String(c.day).split('-').map(Number);return new Date(y,m-1,d).getTime()},hist=Object.values(S.closes).sort((a,b)=>cdk(b)-cdk(a)).slice(0,14);
   const ln=(l,v,sg)=>`<div class="row"><span>${l}</span><span class="num">${sg||''}${esc(mtxt(v))}</span></div>`;
-  return `<h1>جرد الدرج اليومي</h1><div class="two" style="margin-top:0">
-  <div class="card"><h2>المتوقع في الدرج اليوم</h2>
+  return `<h1>جرد الدرج اليومي</h1>
+  <div class="tools"><label style="display:flex;gap:8px;align-items:center;margin:0">اليوم المعروض<input id="dday" type="date" max="${tdk()}" value="${dv}" style="margin:0;width:auto"></label>${past?'<button id="ddayNow">ارجع لليوم</button>':''}</div>
+  ${past?`<p class="past">📅 تعرض جرد يوم سابق: ${esc(dv)}</p>`:''}
+  <div class="two" style="margin-top:0">
+  <div class="card"><h2>المتوقع في الدرج ${past?'يوم '+esc(dv):'اليوم'}</h2>
     ${ln('رصيد بداية اليوم',open)}${ln('مبيعات كاش',D.cash,'+ ')}${ln('دفعات ديون كاش',D.payCash,'+ ')}${ln('مصاريف من الدرج',D.exp,'− ')}${ln('سحوبات شركاء من الدرج',D.drw,'− ')}
     <div class="total"><span>المتوقع</span>${money(exp)}</div>
     <p class="muted" style="font-size:13px">لا تدخل الدرج: تحويلات ${esc(mtxt(D.trans+D.payTr))} · مبيعات بالدَّين ${esc(mtxt(D.debt))}</p></div>
-  <form class="card form" id="drform" data-rest="${exp-open}"><h2 style="grid-column:1/-1;margin:0">${done?'تم الجرد اليوم، يمكنك تعديله':'عُدّ الدرج الآن'}</h2>
+  <form class="card form" id="drform" data-rest="${exp-open}" data-day="${esc(dv)}"><h2 style="grid-column:1/-1;margin:0">${done?(past?'تم جرد هذا اليوم، يمكنك تعديله':'تم الجرد اليوم، يمكنك تعديله'):(past?'سجّل جرد هذا اليوم':'عُدّ الدرج الآن')}</h2>
     <label>رصيد بداية اليوم<input name="open" type="number" step="any" inputmode="decimal" value="${Math.round(open*100)/100}"></label>
     <label>المعدود بالليرة<input name="cs" type="number" step="any" inputmode="decimal" value="${done?done.cs:''}" placeholder="0"></label>
     <label>المعدود بالدولار<input name="cu" type="number" step="any" inputmode="decimal" value="${done?done.cu:''}" placeholder="0"></label>
     <label>يبقى في الدرج للغد<input name="left" type="number" step="any" inputmode="decimal" value="${done?done.left:''}" placeholder="الباقي كله"></label>
     <label style="grid-column:1/-1">ملاحظة<input name="note" value="${esc(done?.note||'')}" placeholder="اختياري"></label>
     <p id="drDiff" style="grid-column:1/-1;margin:0;font-weight:600">${done?diffTxt(done.diff):'أدخل المعدود لترى الفرق'}</p>
-    <button class="pri" style="grid-column:1/-1">حفظ جرد اليوم</button></form></div>
+    <button class="pri" style="grid-column:1/-1">${past?'حفظ جرد '+esc(dv):'حفظ جرد اليوم'}</button></form></div>
   <div class="card" style="margin-top:14px"><h2>آخر الجرود</h2>${hist.length?`<div class="scroll"><table><thead><tr><th>اليوم</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>بقي للغد</th></tr></thead><tbody>${hist.map(c=>`<tr><td class="num">${esc(c.day)}</td><td class="n">${money(c.exp,false,c.r)}</td><td class="n">${money(c.counted,false,c.r)}</td><td class="n num ${Math.abs(c.diff)<1?'':c.diff<0?'neg':''}">${Math.abs(c.diff)<1?'مضبوط':(c.diff>0?'+':'')+esc(mtxt(c.diff))}</td><td class="n">${money(c.left,false,c.r)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">لا جرود بعد</p>'}</div>`;
 }
 const diffTxt=d=>Math.abs(d)<1?'✓ الدرج مضبوط':d<0?`<span class="neg">ناقص ${esc(mtxt(-d))}</span>`:`<span style="color:var(--moss2)">زائد ${esc(mtxt(d))}</span>`;
@@ -645,6 +652,8 @@ V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   else if(b.id==='clrCnt'){draft={};render()}
   else if(b.id==='checkout')checkout();
   else if(b.id==='clear'){cart={};disc=0;render()}
+  else if(b.id==='sdayNow'){sday='';render()}
+  else if(b.id==='ddayNow'){dday='';render()}
   else if(b.id==='newP')openP(null);
   else if(b.id==='seed')seed();
   else if(b.id==='cpS')copyTSV([['التاريخ','الأصناف','الحسم','المجموع','الربح','الدفع'],...Object.values(S.sales).sort((a,b)=>a.t-b.t).map(s=>[new Date(s.t).toLocaleString('en-GB'),(s.items||[]).map(l=>l.n+' ×'+l.q).join('، '),s.disc||0,s.total,s.profit,s.pay])]);
@@ -661,13 +670,15 @@ V.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='cust'){custSel=t.value}
   else if(t.id==='cq'){cq=t.value;render()}
   else if(t.id==='disc'){disc=Math.max(0,+t.value||0);render()}
+  else if(t.id==='sday'){sday=t.value&&t.value<=tdk()?t.value:'';render()}
+  else if(t.id==='dday'){dday=t.value&&t.value<=tdk()?t.value:'';render()}
   else if(t.id==='month'){month=t.value||mk(Date.now());render()}
 });
 V.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='rtform'){setRate(f.r.value);return}
-  if(f.id==='payform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;put('payments','y'+uid(),{t:Date.now(),c:cView,amt,pay:f.pay.value,r:rate()});toast('تم تسجيل الدفعة: '+mtxt(amt))}
-  if(f.id==='drform'){const counted=drCount(f);if(isNaN(counted))return toast('أدخل سعر الصرف أولاً');const open=+f.open.value||0,expv=open+(+f.dataset.rest||0),day=dk(Date.now());
-    put('closes','k'+day.replace(/-/g,'_'),{t:Date.now(),day,open,cs:+f.cs.value||0,cu:+f.cu.value||0,counted,exp:expv,diff:counted-expv,left:f.left.value===''?counted:+f.left.value,note:f.note.value.trim(),r:rate()});toast(Math.abs(counted-expv)<1?'تم الجرد: الدرج مضبوط':'تم حفظ الجرد')}
+  if(f.id==='payform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;put('payments','y'+uid(),{t:f.d&&f.d.value?dayT(f.d.value):Date.now(),c:cView,amt,pay:f.pay.value,r:rate()});toast('تم تسجيل الدفعة: '+mtxt(amt))}
+  if(f.id==='drform'){const counted=drCount(f);if(isNaN(counted))return toast('أدخل سعر الصرف أولاً');const open=+f.open.value||0,expv=open+(+f.dataset.rest||0),dv=f.dataset.day||tdk(),day=dk(dayT(dv));
+    put('closes','k'+day.replace(/-/g,'_'),{t:dayT(dv),day,open,cs:+f.cs.value||0,cu:+f.cu.value||0,counted,exp:expv,diff:counted-expv,left:f.left.value===''?counted:+f.left.value,note:f.note.value.trim(),r:rate()});toast(Math.abs(counted-expv)<1?'تم الجرد: الدرج مضبوط':'تم حفظ الجرد')}
   if(f.id==='gform'){saveSettings({goals:{d:+f.d.value||0,w:+f.w.value||0,m:+f.m.value||0},wd:Math.max(1,Math.min(31,+f.wd.value||30))});toast('تم حفظ الأهداف')}
   if(f.id==='kform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');const n=f.n.value.trim();if(!n||!(amt>0))return;put('costs','k'+uid(),{n,amt,kind:f.kind.value,note:f.note.value.trim(),t:Date.now(),r:rate()});toast('تمت الإضافة')}
   if(f.id==='tform'){const amt=f.amt.value===''?0:toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');const n=f.n.value.trim();if(!n)return;put('todo','t'+uid(),{n,g:f.g.value,amt,done:false,t:Date.now()});toast('أُضيف البند')}

@@ -541,6 +541,31 @@ eq(sh.length,11,'11 shortcuts');ok(sh.includes('#stock')&&sh.includes('#todo'),'
 await p.click('.short a[href="#sell"]');await p.waitForTimeout(150);ok(await p.$eval('nav a[data-v=sell]',a=>a.classList.contains('on')),'shortcut opens page');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
+cur='28 record on earlier dates';
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=15000;localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
+const d=new Date();d.setDate(d.getDate()-3);const past=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pk=(t)=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+await go(p,'#sell');await p.click('.tile:not([disabled])');await p.fill('#sday',past);await p.dispatchEvent('#sday','change');await p.waitForTimeout(150);
+ok((await txt(p,'#view')).includes('تسجيل بتاريخ سابق'),'past banner');ok((await txt(p,'#view')).includes('مبيعات '+past),'list title shows the day');
+await p.click('#checkout');await p.waitForTimeout(250);let sl=Object.values((await S(p)).sales);eq(sl.length,1,'one sale');eq(pk(sl[0].t),past,'sale dated in the past');
+ok((await txt(p,'#view')).includes('مبيعات '+past),'stays on past day for more entries');
+await p.click('#sdayNow');await p.waitForTimeout(100);ok((await txt(p,'#view')).includes('مبيعات اليوم'),'back to today');
+await p.click('.tile:not([disabled])');await p.click('#checkout');await p.waitForTimeout(250);sl=Object.values((await S(p)).sales).sort((a,b)=>b.t-a.t);eq(pk(sl[0].t),pk(Date.now()),'normal sale is today');
+const fut=new Date();fut.setDate(fut.getDate()+2);await p.fill('#sday',pk(fut));await p.dispatchEvent('#sday','change');await p.waitForTimeout(100);ok(!(await txt(p,'#view')).includes('تسجيل بتاريخ سابق'),'future date ignored');
+// drawer past day
+await go(p,'#drawer');await p.fill('#dday',past);await p.dispatchEvent('#dday','change');await p.waitForTimeout(150);
+ok((await txt(p,'#view')).includes('جرد يوم سابق'),'drawer past banner');ok((await txt(p,'#view')).includes('مبيعات كاش'),'drawer calc shown');
+await p.fill('#drform [name=cs]','1000');await p.click('#drform button.pri');await p.waitForTimeout(200);
+const cl=Object.values((await S(p)).closes);eq(cl.length,1,'close saved');eq(pk(cl[0].t),past,'close dated past day');
+await p.click('#ddayNow');await p.waitForTimeout(100);ok((await txt(p,'#view')).includes('عُدّ الدرج الآن'),'today drawer still open');
+// payment past date
+await go(p,'#customers');await p.click('#newC');await p.fill('#cuform [name=n]','سامي');await p.click('#cuform button.pri');await p.waitForTimeout(150);
+const cid=Object.keys((await S(p)).customers)[0];await p.click(`[data-cview="${cid}"]`).catch(()=>{});await p.waitForTimeout(150);
+if(await p.$('#payform')){await p.fill('#payform [name=amt]','5000');await p.fill('#payform [name=d]',past);await p.click('#payform button.pri');await p.waitForTimeout(200);
+const py=Object.values((await S(p)).payments);eq(pk(py[0].t),past,'payment dated past day')}else ok(false,'payform not found');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
