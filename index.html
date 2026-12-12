@@ -544,12 +544,17 @@ function allocCard(A){const P=S.settings.partners||[],need=A.opex/(A.sp[0]/100||
   ${bucket(`4. ${TAPN[2]} ${A.sp[2]}%`,A.reserve,'لا يُصرف، يبني صندوق الطوارئ','#6b8f71')}
   ${bucket(`5. ${TAPN[3]} ${A.sp[3]}%`,A.pool,A.gap?`<span class="neg">نُقص منه ${esc(mtxt(A.gap))} لأن بند التشغيل لم يكفِ الإيجار والمصاريف</span>`:'','var(--moss)')}
   ${P.map(p=>`<div class="row"><span>${esc(p.n)} (${num(p.pct)}%)</span>${money(A.pool*(+p.pct||0)/100)}</div>`).join('')}
-  </div><div class="card"><h2>نقطة الأمان</h2>
-  <div class="row"><span>الدخل الحقيقي المطلوب ليغطي بند التشغيل (${A.sp[0]}%) الإيجار والمصاريف</span>${money(Math.round(need))}</div>
-  <div class="row"><span>ما يعادله من مبيعات بهامش ${Math.round(mg*100)}%</span>${money(Math.round(needS))}</div>
-  <div class="row"><span>مبيعات الشهر حتى الآن</span>${money(A.rev)}</div>
-  <div class="bar" style="height:12px;margin-top:10px"><i style="width:${Math.min(100,needS?A.rev/needS*100:0)}%;background:var(--moss2)"></i></div>
-  <p class="muted" style="font-size:14px">قبل الوصول لهذا الرقم يُغطّى النقص من رواتب الشركاء.</p></div>`}
+  </div>${billsCard(A)}`}
+function stockMargin(){const st=list().filter(p=>!p.svc&&bc(p)>0),q=p=>Math.max(0,+p.qty||0),r=sum(st,p=>q(p)*(p.bulk?bagP(p,200)*5:+p.per>0?pieceP(p)*p.per:sp(p))),c=sum(st,p=>q(p)*bc(p));return{v:r>0?Math.max(.05,(r-c)/r):.4,prof:Math.max(0,r-c),r}}
+function billsCard(A){const M=stockMargin(),bills=A.opex,needS=bills/M.v,left=Math.max(0,bills-A.real),done=bills>0&&A.real>=bills;
+  return `<div class="card" id="bills"><h2>نقطة الأمان: متى تنغطّى الفواتير؟</h2>
+  <div class="row"><span>فواتير هذا الشهر<br><small class="muted">إيجار ${esc(mtxt(rentM()))}${salM()?` + راتب ${esc(mtxt(salM()))}`:''} + مصاريف ${esc(mtxt(A.exp))}${A.lost?` + نقص جرد ${esc(mtxt(A.lost))}`:''}</small></span>${money(bills)}</div>
+  <div class="row"><span>الربح المتوقع من البضاعة<br><small class="muted">من أسعار الشراء والبيع في المخزون</small></span><b class="num">${Math.round(M.v*100)}%</b></div>
+  <div class="row"><span>لازم تبيع بالشهر حتى تنغطّى الفواتير<br><small class="muted">تقريباً ${esc(mtxt(needS/workDays()))} باليوم</small></span>${money(Math.round(needS))}</div>
+  <div class="row"><span>بعت هذا الشهر حتى الآن<br><small class="muted">ربحه ${esc(mtxt(A.real))}</small></span>${money(A.rev)}</div>
+  <div class="bar" style="height:12px;margin-top:10px"><i style="width:${Math.min(100,bills?A.real/bills*100:100)}%;background:var(--moss2)"></i></div>
+  <p style="font-size:14px;margin:8px 0 0;font-weight:600">${done?'✓ الفواتير مغطّاة، كل ربح بعد هيك ربح صافي':`باقي ${esc(mtxt(left))} ربح، يعني حوالي ${esc(mtxt(left/M.v))} مبيعات`}</p>
+  <p class="muted" style="font-size:13px;margin:6px 0 0">لو بعت كل البضاعة الموجودة: ربح متوقع ${esc(mtxt(M.prof))}</p></div>`}
 
 function count(){
   const pr=list().filter(p=>!p.svc),lc=lastCount(),n=Object.keys(draft).length;

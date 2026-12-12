@@ -209,7 +209,7 @@ const A=await p.evaluate(()=>{const t=document.querySelector('#view').innerText;
 ok(A.includes('3,788,000'),'opex incl. rent+expenses+shrinkage = 3,788,000');
 ok(A.includes('900 ل.س'),'operations 30% of 3000 = 900');ok(A.includes('450 ل.س'),'tax 15% = 450');ok(A.includes('150 ل.س'),'reserve 5% = 150');
 ok(A.includes('-3,785,600'),'partners pool 1500 − gap 3,787,100');ok(A.includes('-1,892,800'),'each partner half');
-ok(A.includes('12,626,667'),'needed real income 3,788,000/30%');
+ok(A.includes('باقي 3,785,000'),'bills left = 3,788,000 − profit 3,000');ok(!A.includes('12,626,667'),'no 30% rule in safety point');
 
 cur='12 partners & withdrawals';
 await go(p,'#partners');ok((await txt(p,'h1')).includes('-3,785,600'),'partners title');
@@ -580,6 +580,15 @@ await p.click('[data-dshift="-1"]');await p.waitForTimeout(100);ok((await txt(p,
 await p.click('[data-dshift="-1"]');await p.waitForTimeout(100);t=await txt(p,'#daySales');ok(t.includes('مبيعات يوم '+past),'past day title');ok(t.includes('1 فاتورة'),'past invoice shown');
 await p.click('[data-dshift="1"]');await p.click('[data-dshift="1"]');await p.waitForTimeout(100);ok((await txt(p,'#daySales')).includes('مبيعات اليوم'),'forward back to today');ok(!(await p.$('[data-dshift="1"]')),'no next on today');
 await p.fill('#dday',past);await p.dispatchEvent('#dday','change');await p.waitForTimeout(100);ok((await txt(p,'#daySales')).includes(past),'date picker jumps');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
+cur='30 bills safety point';
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=10000;s.settings.rent=300;localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
+await go(p,'#home');let t=await txt(p,'#bills');ok(t.includes('3,000,000'),'bills = rent 300$ (3,000,000)');ok(!t.includes('بند التشغيل'),'no 30% rule');
+const pct=+(t.match(/(\d+)%/)||[])[1];ok(pct>5&&pct<95,'stock margin shown '+pct);
+const need=Math.round(3000000/(pct/100));const shown=+((t.match(/لازم تبيع بالشهر[\s\S]*?([\d,]+) ل\.س/)||[])[1]||'0').replace(/,/g,'');ok(Math.abs(shown*30-need)/need<0.02,'per-day = bills / margin / 30 ('+shown+')');const mon=[...t.matchAll(/([\d,]+) ل\.س/g)].map(m=>+m[1].replace(/,/g,'')).find(v=>Math.abs(v-need)/need<0.01);ok(mon,'monthly needed sales shown ≈ '+need);
+ok(t.includes('باقي 3,000,000'),'remaining profit before any sale');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 await b.close();
