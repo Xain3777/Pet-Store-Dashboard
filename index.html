@@ -418,6 +418,22 @@ function drawerCalc(day){
   const exp=sum(Object.values(S.expenses).filter(e=>on(e)&&fromDrawer(e)),e=>e.amt),drw=sum(Object.values(S.draws).filter(d=>on(d)&&fromDrawer(d)),d=>d.amt);
   return{prev,open:prev?+prev.left||0:0,cash,trans,debt,payCash,payTr,exp,drw};
 }
+function daySales(day,dv,past){
+  const ss=Object.entries(S.sales).filter(([,x])=>dk(x.t)===day).sort((a,b)=>a[1].t-b[1].t),rev=sum(ss,([,x])=>x.total),prof=sum(ss,([,x])=>x.profit||0);
+  const by={};ss.forEach(([,x])=>(x.items||[]).forEach(l=>{const o=by[l.n]||(by[l.n]={q:0,v:0});o.q+=+l.q||0;o.v+=(+l.q||0)*(+l.p||0)}));
+  const items=Object.entries(by).sort((a,b)=>b[1].v-a[1].v),pays=['كاش','تحويل','دَين'].map(p=>[p,sum(ss.filter(([,x])=>x.pay===p),([,x])=>x.total)]).filter(x=>x[1]);
+  const exps=Object.values(S.expenses).filter(e=>dk(e.t)===day);
+  const tm=t=>new Date(t).toLocaleTimeString('ar-SY-u-nu-latn',{hour:'numeric',minute:'2-digit'});
+  return `<div class="card" id="daySales" style="margin-top:14px"><h2>🧾 مبيعات ${past?'يوم '+esc(dv):'اليوم'}</h2>
+  ${ss.length?`<div class="kpis3" style="margin-bottom:8px"><div><span class="muted">المبيعات</span><b class="num" style="display:block;font-size:22px">${esc(mtxt(rev))}</b><small class="muted">${ss.length} ${ss.length===1?'فاتورة':'فواتير'}</small></div>
+    <div><span class="muted">الربح</span><b class="num" style="display:block;font-size:22px">${esc(mtxt(prof))}</b></div>
+    <div><span class="muted">حسب الدفع</span><div class="num">${pays.map(([p,v])=>`${p}: ${esc(mtxt(v))}`).join('<br>')}</div></div></div>
+  <h3 style="margin:12px 0 4px;font-size:16px">الأصناف المباعة</h3>${items.map(([n,o])=>`<div class="row"><span>${esc(n)} <span class="muted num">× ${num(o.q)}</span></span><span class="num">${esc(mtxt(o.v))}</span></div>`).join('')}
+  <h3 style="margin:14px 0 4px;font-size:16px">الفواتير</h3>${ss.map(([id,x])=>`<div class="row"><div><span class="num muted">${tm(x.t)}</span> · ${esc((x.items||[]).map(l=>l.n+(l.q>1?' ×'+num(l.q):'')).join('، '))}<br><small class="${x.pay==='دَين'?'neg':'muted'}">${esc(x.pay||'')}${x.cust&&S.customers[x.cust]?' · '+esc(S.customers[x.cust].n):''}${x.disc?' · حسم '+esc(mtxt(x.disc)):''}</small></div><div style="text-align:end">${money(x.total,true,x.r)}<br><button class="warn" data-undo="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">تراجع</button></div></div>`).join('')}`
+  :`<p class="empty">لا مبيعات في هذا اليوم</p>`}
+  ${exps.length?`<h3 style="margin:14px 0 4px;font-size:16px">مصاريف هذا اليوم</h3>${exps.map(e=>`<div class="row"><span>${esc((e.cat||'')+(e.note?' · '+e.note:''))}</span><span class="num neg">− ${esc(mtxt(e.amt))}</span></div>`).join('')}`:''}
+  <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><button data-dshift="-1">→ اليوم السابق</button>${past?'<button data-dshift="1">اليوم التالي ←</button>':''}</div></div>`;
+}
 function drawer(){
   const dv=dday||tdk(),past=dv!==tdk(),day=dk(dayT(dv)),done=Object.values(S.closes).find(c=>c.day===day),D=drawerCalc(day),open=done?done.open:D.open,exp=open+D.cash+D.payCash-D.exp-D.drw;
   const cdk=c=>{const[y,m,d]=String(c.day).split('-').map(Number);return new Date(y,m-1,d).getTime()},hist=Object.values(S.closes).sort((a,b)=>cdk(b)-cdk(a)).slice(0,14);
@@ -438,6 +454,7 @@ function drawer(){
     <label style="grid-column:1/-1">ملاحظة<input name="note" value="${esc(done?.note||'')}" placeholder="اختياري"></label>
     <p id="drDiff" style="grid-column:1/-1;margin:0;font-weight:600">${done?diffTxt(done.diff):'أدخل المعدود لترى الفرق'}</p>
     <button class="pri" style="grid-column:1/-1">${past?'حفظ جرد '+esc(dv):'حفظ جرد اليوم'}</button></form></div>
+  ${daySales(day,dv,past)}
   <div class="card" style="margin-top:14px"><h2>آخر الجرود</h2>${hist.length?`<div class="scroll"><table><thead><tr><th>اليوم</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>بقي للغد</th></tr></thead><tbody>${hist.map(c=>`<tr><td class="num">${esc(c.day)}</td><td class="n">${money(c.exp,false,c.r)}</td><td class="n">${money(c.counted,false,c.r)}</td><td class="n num ${Math.abs(c.diff)<1?'':c.diff<0?'neg':''}">${Math.abs(c.diff)<1?'مضبوط':(c.diff>0?'+':'')+esc(mtxt(c.diff))}</td><td class="n">${money(c.left,false,c.r)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">لا جرود بعد</p>'}</div>`;
 }
 const diffTxt=d=>Math.abs(d)<1?'✓ الدرج مضبوط':d<0?`<span class="neg">ناقص ${esc(mtxt(-d))}</span>`:`<span style="color:var(--moss2)">زائد ${esc(mtxt(d))}</span>`;
@@ -654,6 +671,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   else if(b.id==='clear'){cart={};disc=0;render()}
   else if(b.id==='sdayNow'){sday='';render()}
   else if(b.id==='ddayNow'){dday='';render()}
+  else if(b.dataset.dshift){const[y,m,d]=(dday||tdk()).split('-').map(Number),x=new Date(y,m-1,d+ +b.dataset.dshift),v=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');dday=v>=tdk()?'':v;render()}
   else if(b.id==='newP')openP(null);
   else if(b.id==='seed')seed();
   else if(b.id==='cpS')copyTSV([['التاريخ','الأصناف','الحسم','المجموع','الربح','الدفع'],...Object.values(S.sales).sort((a,b)=>a.t-b.t).map(s=>[new Date(s.t).toLocaleString('en-GB'),(s.items||[]).map(l=>l.n+' ×'+l.q).join('، '),s.disc||0,s.total,s.profit,s.pay])]);
