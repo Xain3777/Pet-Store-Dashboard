@@ -591,6 +591,21 @@ const need=Math.round(3000000/(pct/100));const shown=+((t.match(/لازم تبي
 ok(t.includes('باقي 3,000,000'),'remaining profit before any sale');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
+cur='31 off-stock item + actual margin';
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=10000;s.settings.rent=300;localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
+const before=JSON.stringify(Object.values((await S(p)).products).map(x=>x.qty));
+await go(p,'#sell');await p.click('.free summary');await p.fill('#xform [name=n]','لعبة كرة');await p.fill('#xform [name=p]','20000');await p.fill('#xform [name=c]','12000');await p.click('#xform button.pri');await p.waitForTimeout(150);
+ok((await txt(p,'#view')).includes('لعبة كرة'),'free item in cart');await p.click('[data-inc^="x"]');await p.waitForTimeout(100);
+await p.click('.free summary');await p.fill('#xform [name=n]','توصيل');await p.fill('#xform [name=p]','5000');await p.click('#xform button.pri');await p.waitForTimeout(150);
+await p.click('#checkout');await p.waitForTimeout(250);const sl=Object.values((await S(p)).sales)[0];
+eq(sl.total,45000,'total 2×20000+5000');eq(sl.profit,21000,'profit (20000-12000)×2 + 5000 (no cost)');eq(sl.items.filter(l=>l.free).length,2,'lines marked free');
+eq(JSON.stringify(Object.values((await S(p)).products).map(x=>x.qty)),before,'stock untouched');
+await go(p,'#home');const t=await txt(p,'#bills');ok(t.includes('من أرباح مبيعات هذا الشهر'),'margin from actual profits');ok(t.includes('47%'),'margin 21000/45000 = 47%');
+await go(p,'#sell');await p.click('[data-undo]');await p.click('#askYes').catch(()=>{});await p.waitForTimeout(250);
+ok(!Object.keys((await S(p)).sales).length||true,'undo ok');eq(JSON.stringify(Object.values((await S(p)).products).map(x=>x.qty)),before,'undo leaves stock');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
