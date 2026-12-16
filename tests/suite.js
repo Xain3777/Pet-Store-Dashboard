@@ -606,6 +606,21 @@ await go(p,'#sell');await p.click('[data-undo]');await p.click('#askYes').catch(
 ok(!Object.keys((await S(p)).sales).length||true,'undo ok');eq(JSON.stringify(Object.values((await S(p)).products).map(x=>x.qty)),before,'undo leaves stock');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
+cur='32 weekly sales report';
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=10000;s.settings.rent=300;localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
+await go(p,'#drawer');ok((await txt(p,'#weekRep')).includes('ما في مبيعات'),'empty week');
+await go(p,'#sell');await p.click('.free summary');await p.fill('#xform [name=n]','كرة');await p.fill('#xform [name=p]','20000');await p.fill('#xform [name=c]','12000');await p.click('#xform button.pri');await p.waitForTimeout(100);
+await p.click('[data-inc^="x"]');await p.click('#checkout');await p.waitForTimeout(250);
+const pk=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const d8=new Date();d8.setDate(d8.getDate()-8);await p.fill('#sday',pk(d8));await p.dispatchEvent('#sday','change');await p.waitForTimeout(100);
+await p.click('.free summary');await p.fill('#xform [name=n]','قديم');await p.fill('#xform [name=p]','5000');await p.fill('#xform [name=c]','1000');await p.click('#xform button.pri');await p.waitForTimeout(100);await p.click('#checkout');await p.waitForTimeout(250);
+await go(p,'#drawer');let t=await txt(p,'#weekRep');ok(t.includes('40,000'),'sold 40,000');ok(t.includes('24,000'),'goods cost 24,000');ok(t.includes('16,000'),'profit 16,000');ok(t.includes('كرة'),'item listed');ok(!t.includes('قديم'),'older sale excluded');
+ok(t.includes('700,000'),'weekly rent share 3,000,000/30*7');
+await p.click('[data-wk="-1"]');await p.waitForTimeout(100);t=await txt(p,'#weekRep');ok(t.includes('قديم'),'previous week shows old sale');ok(t.includes('4,000'),'old profit 4,000');
+await p.click('[data-wk="0"]');await p.waitForTimeout(100);ok((await txt(p,'#weekRep')).includes('كرة'),'back to this week');ok(!(await p.$('[data-wk="1"]')),'no next on current week');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
