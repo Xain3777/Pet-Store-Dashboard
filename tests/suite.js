@@ -602,7 +602,7 @@ await p.click('#checkout');await p.waitForTimeout(250);const sl=Object.values((a
 eq(sl.total,45000,'total 2×20000+5000');eq(sl.profit,21000,'profit (20000-12000)×2 + 5000 (no cost)');eq(sl.items.filter(l=>l.free).length,2,'lines marked free');
 eq(JSON.stringify(Object.values((await S(p)).products).map(x=>x.qty)),before,'stock untouched');
 await go(p,'#home');const t=await txt(p,'#bills');ok(t.includes('من أرباح مبيعات هذا الشهر'),'margin from actual profits');ok(t.includes('47%'),'margin 21000/45000 = 47%');
-await go(p,'#sell');await p.click('[data-undo]');await p.click('#askYes').catch(()=>{});await p.waitForTimeout(250);
+await go(p,'#sell');await p.click('[data-undo]');await p.click('#cdYes').catch(()=>{});await p.waitForTimeout(250);
 ok(!Object.keys((await S(p)).sales).length||true,'undo ok');eq(JSON.stringify(Object.values((await S(p)).products).map(x=>x.qty)),before,'undo leaves stock');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
@@ -619,6 +619,16 @@ await go(p,'#drawer');let t=await txt(p,'#weekRep');ok(t.includes('40,000'),'sol
 ok(t.includes('700,000'),'weekly rent share 3,000,000/30*7');
 await p.click('[data-wk="-1"]');await p.waitForTimeout(100);t=await txt(p,'#weekRep');ok(t.includes('قديم'),'previous week shows old sale');ok(t.includes('4,000'),'old profit 4,000');
 await p.click('[data-wk="0"]');await p.waitForTimeout(100);ok((await txt(p,'#weekRep')).includes('كرة'),'back to this week');ok(!(await p.$('[data-wk="1"]')),'no next on current week');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
+cur='33 count boxes + pieces';
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=10000;s.products.zz={n:'معلبات تجربة',cat:'أكل',unit:'كرتونة',qty:95/24,per:24,cost:24,cc:'$',price:0};localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
+await go(p,'#count');const row=await txt(p,'[data-row="zz"]');ok(row.includes('3 كرتونة + 23 علبة'),'system shown as cartons + cans');ok(row.includes('95 علبة'),'total cans');
+await p.fill('#c_zz','3');await p.fill('#cp_zz','15');await p.waitForTimeout(100);ok((await txt(p,'[data-row="zz"]')).includes('-8 علبة'),'diff in cans');
+await p.click('#saveCnt');await p.click('#cdYes').catch(()=>{});await p.waitForTimeout(300);
+const q=(await S(p)).products.zz.qty;ok(Math.abs(q*24-87)<1e-6,'saved 3 cartons + 15 = 87 cans ('+q*24+')');
+await p.click('#fillSys');await p.waitForTimeout(100);eq(await p.inputValue('#c_zz'),'3','fill: cartons');eq(await p.inputValue('#cp_zz'),'15','fill: cans');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 await b.close();

@@ -68,6 +68,7 @@ label{display:block;font-size:14px;color:var(--mute)}label input,label select{ma
 .short{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-bottom:16px}.short a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:14px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;line-height:1.3}.short a i{font-style:normal;font-size:26px}.short a small{color:var(--mute);font-weight:500;font-size:12px}.short a:hover{border-color:var(--oak)}
 .past{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:var(--oakl);color:var(--ink);font-weight:600;font-size:14px}
 .free summary{cursor:pointer;font-weight:600;color:var(--moss2);padding:6px 0}
+.bxin{display:flex;gap:6px}.bxin label{flex:1;font-size:12px;margin:0}.bxin input{min-width:64px;margin-top:2px}
 .kpis3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}.kpis3 .card{margin:0}
 .gbar{position:relative;height:14px;background:var(--line);border-radius:99px;margin:10px 0 6px}.gbar i{display:block;height:100%;border-radius:99px}.gbar b{position:absolute;top:-4px;width:3px;height:22px;background:var(--coral);border-radius:2px;transform:translateX(50%)}.gbar b.gl{background:var(--ink)}
 .sc{display:flex;flex-direction:column;gap:6px;margin:0}.sc.low{border-color:var(--coral)}.sc .acts{margin-top:auto}
@@ -592,12 +593,13 @@ function count(){
   <p class="muted">اكتب الكمية الموجودة فعلاً على الرف. الأصناف التي تتركها فارغة تبقى كما هي. عند الحفظ يُصحَّح المخزون ويُسجَّل النقص كخسارة على الشهر.</p>
   <div class="tools"><button id="fillSys">تعبئة الكميات من النظام</button><button id="clrCnt">مسح</button><span style="flex:1"></span><span id="cntSum" class="muted">${cntSum()}</span><button class="pri" id="saveCnt" ${n?'':'disabled'}>حفظ الجرد</button></div>
   <div class="card scroll" style="padding:6px 14px"><table class="stack"><thead><tr><th>الصنف</th><th>بالنظام</th><th>المعدود</th><th>الفرق</th><th>قيمة الفرق</th></tr></thead><tbody>
-  ${pr.map(p=>{const c=draft[p.id];return `<tr data-row="${esc(p.id)}"><td><b>${esc(p.n)}</b></td><td class="n num">${num(p.qty)} ${esc(p.unit||'')}</td><td><input id="c_${esc(p.id)}" data-cnt="${esc(p.id)}" type="number" step="any" inputmode="decimal" value="${c??''}" style="max-width:120px"></td><td class="n num" data-d>${dCell(p,c)}</td><td class="n num" data-v>${vCell(p,c)}</td></tr>`}).join('')}
+  ${pr.map(p=>{const c=draft[p.id],bx=+p.per>0,sp2=bx&&c!==undefined&&c!==''?split(p,+c):null;return `<tr data-row="${esc(p.id)}"><td><b>${esc(p.n)}</b>${bx?`<br><small class="muted">${num(p.per)} ${esc(pLbl(p))} بكل ${esc(p.unit||'')}</small>`:''}</td><td class="n num">${bx?esc(boxTxt(p,+p.qty||0)):num(p.qty)+' '+esc(p.unit||'')}</td><td>${bx?`<span class="bxin"><label>${esc(p.unit||'')}<input id="c_${esc(p.id)}" data-cntb="${esc(p.id)}" type="number" step="1" min="0" inputmode="numeric" value="${sp2?sp2[0]:''}"></label><label>${esc(pLbl(p))}<input id="cp_${esc(p.id)}" data-cntp="${esc(p.id)}" type="number" step="1" min="0" inputmode="numeric" value="${sp2?sp2[1]:''}"></label></span>`:`<input id="c_${esc(p.id)}" data-cnt="${esc(p.id)}" type="number" step="any" inputmode="decimal" value="${c??''}" style="max-width:120px">`}</td><td class="n num" data-d>${dCell(p,c)}</td><td class="n num" data-v>${vCell(p,c)}</td></tr>`}).join('')}
   </tbody></table></div>
   <h2 style="margin-top:22px">سجل الجرد</h2><div class="card">${hist.length?hist.map(([id,c])=>`<div class="row"><div>${new Date(c.t).toLocaleDateString('ar-SY-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}<br><small class="muted">${num(c.items)} صنف معدود، ${num(c.nd)} بفرق</small></div><div style="text-align:end" class="${c.diff<0?'neg':''}">${money(c.diff)}</div></div>`).join(''):'<p class="empty">لا جرد بعد</p>'}</div>`;
 }
+const pLbl=p=>p.cat==='أكل'?'علبة':'قطعة',split=(p,q)=>{const per=+p.per,tot=Math.round(q*per);return[Math.floor(tot/per),tot%per]},boxTxt=(p,q)=>{const[b,c]=split(p,q);return `${b} ${p.unit||''}${c?` + ${c} ${pLbl(p)}`:''} (${Math.round(q*p.per)} ${pLbl(p)})`};
 const dif=(p,c)=>c===undefined||c===''?null:(+c)-(+p.qty||0);
-const dCell=(p,c)=>{const d=dif(p,c);return d===null?'':`<span class="${d<0?'neg':''}">${d>0?'+':''}${num(d)}</span>`};
+const dCell=(p,c)=>{const d=dif(p,c);if(d===null)return'';const pc=+p.per>0?Math.round(d*p.per):null;return `<span class="${d<0?'neg':''}">${d>0?'+':''}${pc!==null?num(pc)+' '+esc(pLbl(p)):num(d)}</span>`};
 const vCell=(p,c)=>{const d=dif(p,c);return d===null||!d?'':`<span class="${d<0?'neg':''}">${esc(mtxt(d*bc(p)))}</span>`};
 function cntSum(){let n=0,v=0;for(const id in draft){const p=S.products[id];if(!p)continue;n++;v+=(dif(p,draft[id])||0)*bc(p)}return n?`${n} صنف · صافي الفرق ${esc(mtxt(v))}`:''}
 async function saveCount(){
@@ -716,6 +718,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
 V.addEventListener('input',e=>{const t=e.target;if(t.form&&t.form.id==='drform'){const f=t.form,c=drCount(f);$('#drDiff').innerHTML=f.cs.value===''&&f.cu.value===''?'أدخل المعدود لترى الفرق':isNaN(c)?'أدخل سعر الصرف أولاً':diffTxt(c-((+f.open.value||0)+(+f.dataset.rest||0)));return}
   if(t.id==='q'){q=t.value;$('#tiles').innerHTML=tiles()}
   else if(t.id==='sq'){sq=t.value;render()}
+  else if(t.dataset.cntb||t.dataset.cntp){const id=t.dataset.cntb||t.dataset.cntp,p=S.products[id],tr=t.closest('tr'),bv=tr.querySelector('[data-cntb]').value,pv=tr.querySelector('[data-cntp]').value;if(bv===''&&pv==='')delete draft[id];else draft[id]=String(Math.round(((+bv||0)+(+pv||0)/(+p.per||1))*1e6)/1e6);tr.querySelector('[data-d]').innerHTML=dCell(p,draft[id]);tr.querySelector('[data-v]').innerHTML=vCell(p,draft[id]);$('#cntSum').innerHTML=cntSum();$('#saveCnt').disabled=!Object.keys(draft).length}
   else if(t.dataset.cnt){const id=t.dataset.cnt,p=S.products[id];if(t.value==='')delete draft[id];else draft[id]=t.value;const tr=t.closest('tr');tr.querySelector('[data-d]').innerHTML=dCell(p,draft[id]);tr.querySelector('[data-v]').innerHTML=vCell(p,draft[id]);$('#cntSum').innerHTML=cntSum();$('#saveCnt').disabled=!Object.keys(draft).length}
 });
 V.addEventListener('change',e=>{const t=e.target;
