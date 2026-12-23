@@ -631,6 +631,18 @@ const q=(await S(p)).products.zz.qty;ok(Math.abs(q*24-87)<1e-6,'saved 3 cartons 
 await p.click('#fillSys');await p.waitForTimeout(100);eq(await p.inputValue('#c_zz'),'3','fill: cartons');eq(await p.inputValue('#cp_zz'),'15','fill: cans');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
+cur='34 tappable top sellers + sold counts';
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=10000;s.products.zz={n:'معلبات تجربة',cat:'أكل',unit:'كرتونة',qty:3+6/24,per:24,cost:24,cc:'$',price:0,pp:15000,pc:'ل.س'};localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
+await go(p,'#stock');ok((await txt(p,'#view')).includes('3 كرتونة + 6 علبة'),'stock shows 3 cartons + 6 cans');
+await go(p,'#sell');await p.fill('#q','معلبات تجربة');await p.waitForTimeout(100);const tl=p.locator('.tile:not([disabled])').first();for(let i=0;i<6;i++)await tl.click();await p.click('#checkout');await p.waitForTimeout(250);
+await go(p,'#stock');let t=await txt(p,'#view');ok(t.includes('3 كرتونة'),'3 cartons left');ok(t.includes('انباع 6'),'sold 6 shown in stock');
+await go(p,'#count');ok((await txt(p,'[data-row="zz"]')).includes('انباع 6 علبة'),'sold shown on count page');ok((await txt(p,'[data-row="zz"]')).includes('3 كرتونة (72 علبة)'),'count system 72');
+await go(p,'#home');ok((await txt(p,'#tops')).includes('× 6'),'qty on top seller');await p.click('#tops summary');await p.waitForTimeout(100);
+ok(await p.$eval('#tops details',d=>d.open),'tap opens details');ok((await txt(p,'#tops .tpd')).includes('بعت 6'),'details show qty');ok((await txt(p,'#tops .tpd')).includes('إلك'),'details show profit');
+await p.evaluate(()=>window.dispatchEvent(new Event('storage')));await go(p,'#home');ok(await p.$eval('#tops details',d=>d.open),'stays open after re-render');
+ok((await txt(p,'#view')).length>0&&!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
