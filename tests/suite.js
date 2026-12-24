@@ -70,7 +70,7 @@ await go(p,'#nonsense');ok(await p.$eval('nav a[data-v=home]',a=>a.classList.con
 await go(p,'#sell');ok((await txt(p,'#tiles')).includes('لا أصناف بعد'),'empty sell state');
 
 cur='2 seed inventory';
-await go(p,'#stock');await p.click('#seed');await p.waitForTimeout(400);
+await go(p,'#stock');await p.click('#seed');await p.waitForFunction(()=>Object.keys((JSON.parse(localStorage.getItem('omd-v1')||'{}').products)||{}).length>=36,null,{timeout:20000});await p.waitForTimeout(300);
 eq(await p.$$eval('#view tbody tr',r=>r.length),36,'36 priced items + services seeded');
 {const pr=(await S(p)).products;eq(Object.keys(pr).length,36,'36 items persisted');eq(pr.p22.bulk,true,'seed dry food sold by kg');eq(pr.p22.qty,15,'seed dry food 15 kg');eq(pr.p07.pc,'$','seed keeps $ prices');eq(pr.s06.price,200000,'seed has service prices')}
 // reset to the original zero-price fixture so the rest of the suite is deterministic
@@ -476,7 +476,7 @@ await p.setViewportSize({width:360,height:800});for(const h of['#goals','#costs'
 ok(p.errs.length===0,'no errors: '+p.errs.join('|'));}
 
 cur='27 grouped checklist + home shortcuts';
-{const p=await open({hash:'#todo'});await p.click('#tseed');await p.waitForTimeout(300);
+{const p=await open({hash:'#todo'});await p.click('#tseed');await p.waitForTimeout(900);
 const v=await txt(p,'#view');for(const g of['تجهيزات المحل','الشكل والهوية','النظافة والأمان','منتجات نضيفها','خدمات نضيفها','التسويق','الموقع'])ok(v.includes(g),'group '+g);
 ok(v.includes('0/9'),'equipment progress 0/9');eq(Object.keys((await S(p)).todo).length,44,'44 seeded');
 ok(!(await p.$('#tseed')),'no reseed button when complete');
@@ -485,14 +485,14 @@ const nid=Object.entries((await S(p)).todo).find(([,o])=>o.n==='حلاقة قط�
 const tid=Object.entries((await S(p)).todo).find(([,o])=>o.n==='ميزان رقمي دقيق للتعبئة')[0];await p.click(`[data-tdone="${tid}"]`);await p.waitForTimeout(150);
 ok((await txt(p,'#view')).includes('1/9'),'progress 1/9');eq(await p.getAttribute(`[data-tdone="${tid}"]`,'aria-checked'),'true','checkbox checked');
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));const k=Object.keys(s.todo).find(k=>s.todo[k].n==='ألعاب');delete s.todo[k];localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
-ok(await p.$('#tseed'),'reseed button when items missing');await p.click('#tseed');await p.waitForTimeout(200);eq(Object.keys((await S(p)).todo).length,45,'only missing re-added');
+ok(await p.$('#tseed'),'reseed button when items missing');await p.click('#tseed');await p.waitForTimeout(900);eq(Object.keys((await S(p)).todo).length,45,'only missing re-added');
 await p.goto(U+'#home');await p.waitForTimeout(300);const sh=await p.$$eval('.short a',a=>a.map(x=>x.getAttribute('href')));
 eq(sh.length,11,'11 shortcuts');ok(sh.includes('#stock')&&sh.includes('#todo'),'shortcut links');ok((await txt(p,'.short')).includes('44 بند'),'todo count on shortcut');
 await p.click('.short a[href="#sell"]');await p.waitForTimeout(150);ok(await p.$eval('nav a[data-v=sell]',a=>a.classList.contains('on')),'shortcut opens page');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 cur='28 record on earlier dates';
-{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForFunction(()=>Object.keys((JSON.parse(localStorage.getItem('omd-v1')||'{}').products)||{}).length>=36,null,{timeout:20000});await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=15000;localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
 const d=new Date();d.setDate(d.getDate()-3);const past=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const pk=(t)=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -517,7 +517,7 @@ const py=Object.values((await S(p)).payments);eq(pk(py[0].t),past,'payment dated
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 cur='29 drawer daily sales history';
-{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForFunction(()=>Object.keys((JSON.parse(localStorage.getItem('omd-v1')||'{}').products)||{}).length>=36,null,{timeout:20000});await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=15000;localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
 const pk=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const d2=new Date();d2.setDate(d2.getDate()-2);const past=pk(d2);
@@ -533,7 +533,7 @@ await p.fill('#dday',past);await p.dispatchEvent('#dday','change');await p.waitF
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 cur='30 bills safety point';
-{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForFunction(()=>Object.keys((JSON.parse(localStorage.getItem('omd-v1')||'{}').products)||{}).length>=36,null,{timeout:20000});await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=10000;s.settings.rent=300;localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
 await go(p,'#home');let t=await txt(p,'#bills');ok(t.includes('3,000,000'),'bills = rent 300$ (3,000,000)');ok(!t.includes('بند التشغيل'),'no 30% rule');
 const pct=+(t.match(/(\d+)%/)||[])[1];ok(pct>5&&pct<95,'stock margin shown '+pct);
@@ -542,7 +542,7 @@ ok(t.includes('باقي 3,000,000'),'remaining profit before any sale');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 cur='31 off-stock item + actual margin';
-{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForFunction(()=>Object.keys((JSON.parse(localStorage.getItem('omd-v1')||'{}').products)||{}).length>=36,null,{timeout:20000});await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=10000;s.settings.rent=300;localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
 const before=JSON.stringify(Object.values((await S(p)).products).map(x=>x.qty));
 await go(p,'#sell');await p.click('.free summary');await p.fill('#xform [name=n]','لعبة كرة');await p.fill('#xform [name=p]','20000');await p.fill('#xform [name=c]','12000');await p.click('#xform button.pri');await p.waitForTimeout(150);
@@ -557,7 +557,7 @@ ok(!Object.keys((await S(p)).sales).length||true,'undo ok');eq(JSON.stringify(Ob
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 cur='32 weekly sales report';
-{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForFunction(()=>Object.keys((JSON.parse(localStorage.getItem('omd-v1')||'{}').products)||{}).length>=36,null,{timeout:20000});await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=10000;s.settings.rent=300;localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
 await go(p,'#drawer');ok((await txt(p,'#weekRep')).includes('ما في مبيعات'),'empty week');
 await go(p,'#sell');await p.click('.free summary');await p.fill('#xform [name=n]','كرة');await p.fill('#xform [name=p]','20000');await p.fill('#xform [name=c]','12000');await p.click('#xform button.pri');await p.waitForTimeout(100);
@@ -572,7 +572,7 @@ await p.click('[data-wk="0"]');await p.waitForTimeout(100);ok((await txt(p,'#wee
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 cur='35 everything by the single piece';
-{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForFunction(()=>Object.keys((JSON.parse(localStorage.getItem('omd-v1')||'{}').products)||{}).length>=36,null,{timeout:20000});await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=10000;
  s.products.zz={n:'معلبات تجربة',cat:'أكل',unit:'كرتونة',qty:3+6/24,min:1,per:24,cost:24,cc:'$',price:0,pp:15000,pc:'ل.س'};
  s.products.yy={n:'مكافأة تجربة',cat:'مكافآت',unit:'علبة',qty:2,per:10,cost:5,cc:'$',price:10,pc:'$',sub:{n:'ظرف',q:5,p:12000}};
@@ -591,7 +591,7 @@ await go(p,'#count');ok(!(await p.$('[data-cntb]')),'single count box');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 cur='36 repair unconverted piece sales';
-{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForFunction(()=>Object.keys((JSON.parse(localStorage.getItem('omd-v1')||'{}').products)||{}).length>=36,null,{timeout:20000});await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=14400;
  s.products.kk={n:'كرانشي تجربة',cat:'مكافآت',unit:'علبة',qty:21,cost:0.75,cc:'$',price:20000,pc:'ل.س'};
  s.products.ss={n:'سائلة تجربة',cat:'مكافآت',unit:'قطعة',qty:495,cost:0.072,cc:'$',price:2000,pc:'ل.س'};
@@ -604,7 +604,7 @@ await p.click('[data-undo]').catch(()=>{});
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 cur='37 repair missing buying currency';
-{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForFunction(()=>Object.keys((JSON.parse(localStorage.getItem('omd-v1')||'{}').products)||{}).length>=36,null,{timeout:20000});await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=15000;
  s.products.sh={n:'شوربة تجربة',cat:'مكافآت',unit:'قطعة',qty:185,cost:10/24,price:8000,pc:'ل.س'};
  s.sales.a1={t:Date.now()-864e5,items:[{id:'sh',pc:1,m:14400,n:'شوربة تجربة · قطعة',q:7,p:8000,c:6000}],total:56000,profit:14000,disc:0,pay:'كاش',r:14400};
@@ -624,6 +624,12 @@ await go(p,'#sell');await p.click('.free summary');await p.fill('#xform [name=n]
 eq(Object.values((await S(p)).sales)[0].by,'جولي','sale stamped with name');ok((await txt(p,'#view')).includes('👤 جولي'),'name on bill');
 await p.reload();await p.waitForTimeout(300);ok(!(await p.isVisible('#whoD')),'remembered after reload');
 await p.click('#whoP');await p.click('#whoL button[value="زين"]');await p.waitForTimeout(100);ok((await txt(p,'#whoP')).includes('زين'),'switch user');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
+cur='39 name from login email';
+{const p=await open({sb:true,noWho:true});await p.waitForTimeout(200);await p.evaluate(()=>window.__team.push('zain@ohmydog.test'));
+await p.fill('#lform [name=em]','zain@ohmydog.test');await p.fill('#lform [name=pw]','pw123');await p.click('#lgo');await p.waitForTimeout(400);
+ok((await txt(p,'#whoP')).includes('زين'),'header shows زين from email');ok(!(await p.isVisible('#whoD')),'no picker when logged in');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 await b.close();
