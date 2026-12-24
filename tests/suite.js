@@ -602,6 +602,18 @@ await go(p,'#stock');ok((await txt(p,'#view')).includes('انباع 3'),'shows s
 await p.click('[data-undo]').catch(()=>{});
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
+cur='37 repair missing buying currency';
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=15000;
+ s.products.sh={n:'شوربة تجربة',cat:'مكافآت',unit:'قطعة',qty:185,cost:10/24,price:8000,pc:'ل.س'};
+ s.sales.a1={t:Date.now()-864e5,items:[{id:'sh',pc:1,m:14400,n:'شوربة تجربة · قطعة',q:7,p:8000,c:6000}],total:56000,profit:14000,disc:0,pay:'كاش',r:14400};
+ s.sales.a2={t:Date.now(),items:[{id:'sh',m:1,n:'شوربة تجربة',q:2,p:8000,c:0.4167}],total:16000,profit:15999.17,disc:0,pay:'كاش',r:15000};
+ localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(600);
+const st=await S(p);eq(st.products.sh.cc,'$','buying currency set to $');eq(st.sales.a1.items[0].m,1,'repaired multiplier back to 1');
+near(st.sales.a2.items[0].c,6250,'post-migration line cost fixed');near(st.sales.a2.profit,16000-12500,'profit recomputed');
+await go(p,'#stock');const t=await txt(p,'#view');ok(t.includes('انباع 9'),'sold 9');ok(!t.includes('سعر الشراء غلط'),'no bad-cost warning');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
