@@ -29,10 +29,10 @@ const FAKE_SB=`(()=>{const rows={};window.__rows=rows;window.__sbfail=false;let 
 const res=(data,error)=>Promise.resolve({data,error:error||null});
 const sel=t=>{let f={};const q={select:()=>q,eq:(k,v)=>(f[k]=v,q),limit:()=>q,range:(a,b)=>{const all=Object.values(rows).filter(r=>!f.col||r.col===f.col).map(r=>JSON.parse(JSON.stringify(r)));return res(all.slice(a,b+1))},
  then:(ok,no)=>(t==='petshop_team'?res(user&&team.includes(user.email)?[{email:user.email}]:[]):res([])).then(ok,no)};return q};
-window.__SB_FAKE={auth:{getSession:()=>res({session:user?{user}:null}),
+window.__log=[];window.__logq=[];window.__SB_FAKE={auth:{getSession:()=>res({session:user?{user}:null}),
   signInWithPassword:({email,password})=>password==='pw123'?(user={email},res({user})):res(null,{message:'Invalid login credentials'}),
   signOut:()=>(user=null,res({}))},
- from:t=>({select:()=>sel(t),upsert:o=>window.__sbfail?res(null,{message:'x'}):(rows[o.path]=JSON.parse(JSON.stringify(o)),res(null)),
+ from:t=>t==='petshop_log'?{select:()=>{let em='';const q={eq:(k,v)=>(em=v,q),order:()=>q,limit:()=>(window.__logq.push(em),res(window.__log.filter(r=>!em||r.email===em)))};return q}}:({select:()=>sel(t),upsert:o=>window.__sbfail?res(null,{message:'x'}):(rows[o.path]=JSON.parse(JSON.stringify(o)),res(null)),
   delete:()=>({eq:(k,v)=>(delete rows[v],res(null))})}),
  channel:()=>{const c={on:(a,b,cb)=>(live=cb,c),subscribe:f=>(setTimeout(()=>f('SUBSCRIBED'),5),c)};return c}};
 window.__sbRemote=(path,data)=>{if(data){rows[path]={path,col:path.split('/')[0],data};live&&live({eventType:'UPDATE',new:rows[path],old:{}})}else{delete rows[path];live&&live({eventType:'DELETE',new:{},old:{path}})}};
@@ -486,7 +486,7 @@ ok((await txt(p,'#view')).includes('1/9'),'progress 1/9');eq(await p.getAttribut
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));const k=Object.keys(s.todo).find(k=>s.todo[k].n==='ألعاب');delete s.todo[k];localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(250);
 ok(await p.$('#tseed'),'reseed button when items missing');await p.click('#tseed');await p.waitForTimeout(200);eq(Object.keys((await S(p)).todo).length,45,'only missing re-added');
 await p.goto(U+'#home');await p.waitForTimeout(300);const sh=await p.$$eval('.short a',a=>a.map(x=>x.getAttribute('href')));
-eq(sh.length,11,'11 shortcuts');ok(sh.includes('#stock')&&sh.includes('#todo'),'shortcut links');ok((await txt(p,'.short')).includes('44 بند'),'todo count on shortcut');
+eq(sh.length,12,'12 shortcuts');ok(sh.includes('#stock')&&sh.includes('#todo'),'shortcut links');ok((await txt(p,'.short')).includes('44 بند'),'todo count on shortcut');
 await p.click('.short a[href="#sell"]');await p.waitForTimeout(150);ok(await p.$eval('nav a[data-v=sell]',a=>a.classList.contains('on')),'shortcut opens page');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
@@ -588,6 +588,24 @@ near((await S(p)).products.zz.qty,77,'one can sold');
 await p.click('[data-undo]');await p.click('#cdYes');await p.waitForTimeout(250);near((await S(p)).products.zz.qty,78,'undo returns one can');
 await go(p,'#count');ok(!(await p.$('[data-cntb]')),'single count box');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
+cur='who recorded what';
+{const w=await open({sb:true});await w.waitForTimeout(200);await w.evaluate(()=>__team.push('leen@ohmydog.test'));
+await w.fill('#lform [name=em]',' Leen ');await w.fill('#lform [name=pw]','pw123');await w.click('#lgo');await w.waitForTimeout(300);
+ok(!(await w.isVisible('#ld')),'short username logs in');
+await w.evaluate(()=>{__sbRemote('meta/settings',{cur:'ل.س',rate:10000});__sbRemote('products/a1',{n:'صنف',cat:'أدوات',qty:5,unit:'قطعة',min:1,cost:100,price:200,by:'ali@ohmydog.test',bd:'P1'})});await w.waitForTimeout(100);
+await go(w,'#sell');await w.click('[data-add="a1"]');await w.click('#checkout');await w.waitForTimeout(250);
+const sale=await w.evaluate(()=>Object.values(__rows).find(r=>r.col==='sales').data);
+eq(sale.by,'leen@ohmydog.test','sale carries seller account');ok(/#[A-Z0-9]{1,4}$/.test(sale.bd),'sale carries phone '+sale.bd);
+ok((await txt(w,'#view')).includes('👤 لين'),'seller name shown on the sale');
+const pr=await w.evaluate(()=>__rows['products/a1'].data);eq(pr.qty,4,'stock moved');eq(pr.by,'ali@ohmydog.test','original recorder kept');eq(pr.ub,'leen@ohmydog.test','last editor recorded');
+await w.evaluate(()=>{__log.push({id:2,at:new Date().toISOString(),email:'zein@ohmydog.test',device:'iPhone #AB12',action:'delete',col:'sales',path:'sales/x',before:{total:5000,items:[{n:'<b>عطر</b>',q:2}]},after:null},{id:1,at:new Date().toISOString(),email:'leen@ohmydog.test',device:null,action:'update',col:'products',path:'products/a1',before:{n:'صنف',qty:5},after:{n:'صنف',qty:4}})});
+await go(w,'#log');await w.waitForTimeout(150);const L=await txt(w,'#view');
+ok(L.includes('زين')&&L.includes('حذف')&&L.includes('iPhone #AB12'),'log shows person, action and phone');ok(L.includes('5 → 4'),'log shows quantity change');ok(L.includes('<b>عطر</b>'),'log text escaped');
+await w.click('[data-lw=leen]');await w.waitForTimeout(150);eq(await w.$$eval('#view .row',x=>x.length),1,'filter by person');eq(await w.evaluate(()=>__logq.at(-1)),'leen@ohmydog.test','filter runs in the database');
+await w.setViewportSize({width:390,height:844});await w.click('[data-lw=""]');await w.waitForTimeout(150);ok(await w.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'log fits phone');await w.screenshot({path:SHOT+'log.png'});
+await go(w,'#sell');await w.screenshot({path:SHOT+'sell-who.png',fullPage:true});
+ok(!w.errs.length,'no errors '+w.errs.join('|'));await w.context().close()}
 
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
