@@ -24,16 +24,16 @@ create or replace function public.petshop_stamp() returns trigger
 language plpgsql set search_path = '' as $$
 declare em text := lower(auth.jwt() ->> 'email');
 begin
+  -- 'by' belongs to the app (picked name); the login account goes in 'acct' (creator) and 'uacct' (last editor)
   if em is null then return new; end if;
-  new.data := new.data || jsonb_build_object('ub', em);
+  new.data := new.data || jsonb_build_object('uacct', em);
   if tg_op = 'INSERT' then
-    new.data := new.data || jsonb_build_object('by', em);
-  else -- the original recorder never changes
-    new.data := (new.data - 'by' - 'bd') || jsonb_strip_nulls(jsonb_build_object('by', old.data -> 'by', 'bd', old.data -> 'bd'));
+    new.data := new.data || jsonb_build_object('acct', em);
+  else
+    new.data := (new.data - 'acct') || jsonb_strip_nulls(jsonb_build_object('acct', old.data -> 'acct'));
   end if;
   return new;
 end $$;
-
 create or replace function public.petshop_audit() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -42,7 +42,7 @@ declare
 begin
   if tg_op <> 'INSERT' then o := old.data; p := old.path; c := old.col; end if;
   if tg_op <> 'DELETE' then n := new.data; p := new.path; c := new.col; end if;
-  if tg_op = 'UPDATE' and (o - '{by,bd,ub,ud,ut}'::text[]) = (n - '{by,bd,ub,ud,ut}'::text[]) then return null; end if;
+  if tg_op = 'UPDATE' and (o - '{by,bd,ub,ud,ut,acct,uacct}'::text[]) = (n - '{by,bd,ub,ud,ut,acct,uacct}'::text[]) then return null; end if;
   insert into public.petshop_log (email, device, action, col, path, before, after)
   values (lower(auth.jwt() ->> 'email'), dev, lower(tg_op), c, p, o, n);
   return null;
