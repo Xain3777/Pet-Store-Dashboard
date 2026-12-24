@@ -46,6 +46,7 @@ async function open(opts={}){
   await p.route('**/fonts.*/**',r=>r.abort());
   if(opts.db)await p.addInitScript(FAKE_DB);
   if(opts.sb)await p.addInitScript(FAKE_SB);
+  if(!opts.noWho)await p.addInitScript(()=>{try{if(!localStorage.getItem('omd-who'))localStorage.setItem('omd-who','لين')}catch(e){}});
   if(opts.init)await p.addInitScript(opts.init);
   await p.goto(U+(opts.hash||'#home'));await p.waitForTimeout(250);return p;
 }
@@ -612,6 +613,17 @@ await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.setti
 const st=await S(p);eq(st.products.sh.cc,'$','buying currency set to $');eq(st.sales.a1.items[0].m,1,'repaired multiplier back to 1');
 near(st.sales.a2.items[0].c,6250,'post-migration line cost fixed');near(st.sales.a2.profit,16000-12500,'profit recomputed');
 await go(p,'#stock');const t=await txt(p,'#view');ok(t.includes('انباع 9'),'sold 9');ok(!t.includes('سعر الشراء غلط'),'no bad-cost warning');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
+cur='38 who is using';
+{const p=await open({noWho:true,hash:'#home'});await p.waitForTimeout(300);ok(await p.isVisible('#whoD'),'asks who on first open');
+const names=await p.$$eval('#whoL button',b=>b.map(x=>x.value));eq(names.join(','),'زين,جولي,لين,علي','four names');
+await p.click('#whoL button[value="جولي"]');await p.waitForTimeout(150);ok(!(await p.isVisible('#whoD')),'closed');ok((await txt(p,'#whoP')).includes('جولي'),'name in header');
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1')||'{}');s.settings=s.settings||{};s.settings.rate=10000;localStorage.setItem('omd-v1',JSON.stringify(s))});
+await go(p,'#sell');await p.click('.free summary');await p.fill('#xform [name=n]','شي');await p.fill('#xform [name=p]','5000');await p.click('#xform button.pri');await p.waitForTimeout(100);await p.click('#checkout');await p.waitForTimeout(200);
+eq(Object.values((await S(p)).sales)[0].by,'جولي','sale stamped with name');ok((await txt(p,'#view')).includes('👤 جولي'),'name on bill');
+await p.reload();await p.waitForTimeout(300);ok(!(await p.isVisible('#whoD')),'remembered after reload');
+await p.click('#whoP');await p.click('#whoL button[value="زين"]');await p.waitForTimeout(100);ok((await txt(p,'#whoP')).includes('زين'),'switch user');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 await b.close();

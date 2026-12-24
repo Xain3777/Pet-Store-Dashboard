@@ -71,6 +71,7 @@ label{display:block;font-size:14px;color:var(--mute)}label input,label select{ma
 .bxin{display:flex;gap:6px}.bxin label{flex:1;font-size:12px;margin:0}.bxin input{min-width:64px;margin-top:2px}
 .tp summary{list-style:none;cursor:pointer}.tp summary::-webkit-details-marker{display:none}.tpd{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:8px;padding:10px;border-radius:12px;background:var(--bg);font-size:14px;color:var(--mute)}.tpd b{color:var(--ink)}
 .gone{display:none!important}
+.who{font-weight:700;cursor:pointer;min-height:36px}.who.none{background:var(--oak);color:#fff;border-color:var(--oak)}.whoL{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whoL button{min-height:64px;font-size:18px}
 .kpis3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}.kpis3 .card{margin:0}
 .gbar{position:relative;height:14px;background:var(--line);border-radius:99px;margin:10px 0 6px}.gbar i{display:block;height:100%;border-radius:99px}.gbar b{position:absolute;top:-4px;width:3px;height:22px;background:var(--coral);border-radius:2px;transform:translateX(50%)}.gbar b.gl{background:var(--ink)}
 .sc{display:flex;flex-direction:column;gap:6px;margin:0}.sc.low{border-color:var(--coral)}.sc .acts{margin-top:auto}
@@ -101,7 +102,7 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
 <body>
 <header class="band"><div class="wrap hd">
   <div class="logo"><i aria-hidden="true">🐾</i><div><div class="sign" id="shopName">OH MY DOG</div><p id="dateLine">Pet Shop</p></div></div>
-  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><div class="cur" role="group" aria-label="عملة العرض"><button data-show="ل.س">ل.س</button><button data-show="$">$</button></div><button class="pill" id="rateP" style="min-height:36px;cursor:pointer"></button><span class="pill" id="status">جارٍ التحميل…</span></div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><button class="pill who" id="whoP" type="button"></button><div class="cur" role="group" aria-label="عملة العرض"><button data-show="ل.س">ل.س</button><button data-show="$">$</button></div><button class="pill" id="rateP" style="min-height:36px;cursor:pointer"></button><span class="pill" id="status">جارٍ التحميل…</span></div>
 </div></header>
 <nav><div class="wrap">
   <a href="#home" data-v="home"><i aria-hidden="true">🏠</i>الرئيسية</a><a href="#goals" data-v="goals"><i aria-hidden="true">🎯</i>الأهداف</a><a href="#sell" data-v="sell"><i aria-hidden="true">🛒</i>بيع سريع</a><a href="#stock" data-v="stock"><i aria-hidden="true">📦</i>المخزون</a><a href="#expenses" data-v="expenses"><i aria-hidden="true">🧾</i>المصاريف</a><a href="#customers" data-v="customers"><i aria-hidden="true">👥</i>الزبائن والدَّين</a><a href="#drawer" data-v="drawer"><i aria-hidden="true">💵</i>الدرج</a><a href="#costs" data-v="costs"><i aria-hidden="true">🏪</i>تكاليف المحل</a><a href="#count" data-v="count"><i aria-hidden="true">📋</i>الجرد</a><a href="#partners" data-v="partners"><i aria-hidden="true">🤝</i>الشركاء والتوزيع</a><a href="#todo" data-v="todo"><i aria-hidden="true">✨</i>التحسينات</a><a href="#prefs" data-v="prefs"><i aria-hidden="true">⚙️</i>الإعدادات</a>
@@ -159,6 +160,7 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
   </div>
   <div class="end"><button type="button" class="warn" id="cuDel">حذف الزبون</button><span style="flex:1"></span><button type="button" id="cuCancel">إلغاء</button><button class="pri">حفظ</button></div>
 </form></dialog>
+<dialog id="whoD"><form method="dialog" style="padding:20px"><h2>مين عم يستخدم الموقع؟</h2><p class="muted" style="margin-top:0">بينحفظ على هالجهاز، وبينكتب اسمك على كل بيع ومصروف.</p><div id="whoL" class="whoL"></div></form></dialog>
 <dialog id="cd"><form id="cform"><h2 id="cdMsg"></h2><div class="end"><button type="button" id="cdNo">لا</button><button class="pri" id="cdYes">نعم</button></div></form></dialog>
 <dialog id="xd"><form id="xform"><h2>سعر صرف الدولار اليوم</h2>
   <label>كم ليرة سورية للدولار الواحد؟<input name="r" type="number" step="any" inputmode="decimal" required></label>
@@ -201,7 +203,7 @@ const sp=p=>PC(p)===base()?(+p.price||0):nice(bp(p));
 const bagP=(p,g)=>+p['p'+g]>0?+p['p'+g]:nice(bp(p)*g/1000);
 const pLbl=p=>p.cat==='أكل'?'علبة':'قطعة',split=(p,q)=>{const per=+p.per,tot=Math.round(q*per);return[Math.floor(tot/per),tot%per]},boxTxt=(p,q)=>{const[b,c]=split(p,q);return `${b} ${p.unit||''}${c?` + ${c} ${pLbl(p)}`:''} (${Math.round(q*p.per)} ${pLbl(p)})`};
 const soldU=id=>sum(Object.values(S.sales),x=>sum((x.items||[]).filter(l=>l.id===id&&!l.free),l=>(+l.q||0)*(l.m??1)));
-const BUILD='2026-12-24b';
+const BUILD='2026-12-24c';
 const ck=k=>{const[id,v]=String(k).split('|'),p=S.products[id]||{},pc=v==='p',sb=v==='s'&&p.sub,g=pc||v==='s'?0:+v||0;return{id,g,pc,sb:!!sb,m:sb?(+p.sub.q||1)/(+p.per||1):pc?1/(+p.per||1):g?g/1000:1}};
 const pieceP=p=>+p.pp>0?+p.pp:nice(bp(p)/(+p.per||1));
 const mult=g=>g?g/1000:1;
@@ -234,7 +236,9 @@ month=mk(Date.now());
 /* data layer: shared db when available, otherwise this device */
 const saveLocal=()=>{try{localStorage.setItem('omd-v1',JSON.stringify(S))}catch(e){}};
 const loadLocal=()=>{try{const d=JSON.parse(localStorage.getItem('omd-v1')||'null');if(d)for(const k in S)if(d[k])S[k]=k==='settings'?{...S.settings,...d[k]}:d[k]}catch(e){}};
-async function put(col,id,o){S[col][id]=o;render();if(!db)return saveLocal();try{await db.collection(col).doc(id).set(o)}catch(e){toast(e&&e.code==='quota_exceeded'?'امتلأت مساحة البيانات':'تعذّر الحفظ، حاول مرة أخرى')}}
+const WHO_COLS=['sales','expenses','draws','payments','closes','counts'],TEAM=()=>{const u=S.settings.users;return Array.isArray(u)&&u.length?u:['زين','جولي','لين','علي']},who=()=>{try{return localStorage.getItem('omd-who')||''}catch(e){return''}};
+function askWho(){$('#whoL').innerHTML=TEAM().map(n=>`<button value="${esc(n)}" class="${n===who()?'pri':''}">👤 ${esc(n)}</button>`).join('');const d=$('#whoD');d.onclose=()=>{if(d.returnValue&&TEAM().includes(d.returnValue)){try{localStorage.setItem('omd-who',d.returnValue)}catch(e){}render();toast('أهلاً '+d.returnValue)}};d.returnValue='';d.showModal()}
+async function put(col,id,o){if(WHO_COLS.includes(col)&&!S[col][id]&&!o.by&&who())o={...o,by:who()};S[col][id]=o;render();if(!db)return saveLocal();try{await db.collection(col).doc(id).set(o)}catch(e){toast(e&&e.code==='quota_exceeded'?'امتلأت مساحة البيانات':'تعذّر الحفظ، حاول مرة أخرى')}}
 async function del(col,id){delete S[col][id];render();if(!db)return saveLocal();try{await db.collection(col).doc(id).delete()}catch(e){toast('تعذّر الحذف')}}
 async function saveSettings(o){S.settings={...S.settings,...o};render();if(!db)return saveLocal();try{await db.doc('meta/settings').set(S.settings)}catch(e){toast('تعذّر الحفظ')}}
 
@@ -324,7 +328,7 @@ function sell(){
         <label>كلّفتك كم؟ (${base()})<input name="c" type="number" step="any" inputmode="decimal" placeholder="اتركه فارغ إذا ما بتعرف"></label>
         <button class="pri" style="grid-column:1/-1">أضف للفاتورة</button>
         <p class="muted" style="grid-column:1/-1;margin:0;font-size:13px">ما بتنقص من المخزون. إذا ما كتبت الكلفة، كل السعر يُحسب ربح.</p></form></details>
-      <h2 style="margin-top:22px">${sday&&sday!==tdk()?'مبيعات '+esc(sday):'مبيعات اليوم'}</h2>${recent.length?recent.map(([id,s])=>`<div class="row"><div><span class="num muted">${new Date(s.t).toLocaleTimeString('ar-SY-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</span> · ${esc((s.items||[]).map(l=>l.n).join('، '))}<br><small class="muted">${esc(s.pay||'')}</small></div><div style="text-align:end">${money(s.total,true,s.r)}<br><button class="warn" data-undo="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">تراجع</button></div></div>`).join(''):'<p class="empty">لا فواتير بعد</p>'}
+      <h2 style="margin-top:22px">${sday&&sday!==tdk()?'مبيعات '+esc(sday):'مبيعات اليوم'}</h2>${recent.length?recent.map(([id,s])=>`<div class="row"><div><span class="num muted">${new Date(s.t).toLocaleTimeString('ar-SY-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</span> · ${esc((s.items||[]).map(l=>l.n).join('، '))}<br><small class="muted">${esc(s.pay||'')}${s.by?' · 👤 '+esc(s.by):''}</small></div><div style="text-align:end">${money(s.total,true,s.r)}<br><button class="warn" data-undo="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">تراجع</button></div></div>`).join(''):'<p class="empty">لا فواتير بعد</p>'}
     </div></div>`;
 }
 function tiles(){
@@ -443,7 +447,7 @@ function daySales(day,dv,past){
     <div><span class="muted">الربح</span><b class="num" style="display:block;font-size:22px">${esc(mtxt(prof))}</b></div>
     <div><span class="muted">حسب الدفع</span><div class="num">${pays.map(([p,v])=>`${p}: ${esc(mtxt(v))}`).join('<br>')}</div></div></div>
   <h3 style="margin:12px 0 4px;font-size:16px">الأصناف المباعة</h3>${items.map(([n,o])=>`<div class="row"><span>${esc(n)} <span class="muted num">× ${num(o.q)}</span></span><span class="num">${esc(mtxt(o.v))}</span></div>`).join('')}
-  <h3 style="margin:14px 0 4px;font-size:16px">الفواتير</h3>${ss.map(([id,x])=>`<div class="row"><div><span class="num muted">${tm(x.t)}</span> · ${esc((x.items||[]).map(l=>l.n+(l.q>1?' ×'+num(l.q):'')).join('، '))}<br><small class="${x.pay==='دَين'?'neg':'muted'}">${esc(x.pay||'')}${x.cust&&S.customers[x.cust]?' · '+esc(S.customers[x.cust].n):''}${x.disc?' · حسم '+esc(mtxt(x.disc)):''}</small></div><div style="text-align:end">${money(x.total,true,x.r)}<br><button class="warn" data-undo="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">تراجع</button></div></div>`).join('')}`
+  <h3 style="margin:14px 0 4px;font-size:16px">الفواتير</h3>${ss.map(([id,x])=>`<div class="row"><div><span class="num muted">${tm(x.t)}</span> · ${esc((x.items||[]).map(l=>l.n+(l.q>1?' ×'+num(l.q):'')).join('، '))}<br><small class="${x.pay==='دَين'?'neg':'muted'}">${esc(x.pay||'')}${x.by?' · 👤 '+esc(x.by):''}${x.cust&&S.customers[x.cust]?' · '+esc(S.customers[x.cust].n):''}${x.disc?' · حسم '+esc(mtxt(x.disc)):''}</small></div><div style="text-align:end">${money(x.total,true,x.r)}<br><button class="warn" data-undo="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">تراجع</button></div></div>`).join('')}`
   :`<p class="empty">لا مبيعات في هذا اليوم</p>`}
   ${exps.length?`<h3 style="margin:14px 0 4px;font-size:16px">مصاريف هذا اليوم</h3>${exps.map(e=>`<div class="row"><span>${esc((e.cat||'')+(e.note?' · '+e.note:''))}</span><span class="num neg">− ${esc(mtxt(e.amt))}</span></div>`).join('')}`:''}
   <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><button data-dshift="-1">→ اليوم السابق</button>${past?'<button data-dshift="1">اليوم التالي ←</button>':''}</div></div>`;
@@ -665,6 +669,8 @@ function prefs(){
 }
 async function copyTSV(rows){try{await navigator.clipboard.writeText(rows.map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n'));toast('تم النسخ')}catch(e){toast('تعذّر النسخ')}}
 
+$('#whoP').onclick=askWho;
+let whoAsked=false;
 $('#rateP').onclick=()=>{const f=$('#xform');f.r.value=rate()||'';$('#xd').showModal();f.r.focus()};
 $('#xform').addEventListener('submit',e=>{e.preventDefault();setRate(e.target.r.value);$('#xd').close()});$('#xdCancel').onclick=()=>$('#xd').close();
 document.querySelector('header').addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(!b)return;show=b.dataset.show;try{localStorage.setItem('omd-show',show)}catch(x){}render()});
@@ -686,7 +692,7 @@ async function toPieces(){if(migrating||!loaded)return;const L=Object.entries(S.
     for(const[sid,x]of Object.entries(S.sales)){if(!(x.items||[]).some(l=>conv[l.id]))continue;
       await put('sales',sid,{...x,items:x.items.map(l=>conv[l.id]?{...l,m:(l.m??1)*conv[l.id]}:l)})}
     for(const k in cart)if(conv[ck(k).id])delete cart[k];toast('صار كلشي بالقطعة')}finally{migrating=false}}
-function render(){setTimeout(toPieces,0);
+function render(){setTimeout(toPieces,0);{const w=who();if(loaded&&!w&&!whoAsked&&!document.querySelector('dialog[open]')){whoAsked=true;setTimeout(askWho,0)}$('#whoP').textContent=w?'👤 '+w:'👤 مين أنت؟';$('#whoP').classList.toggle('none',!w)}
   document.querySelectorAll('[data-show]').forEach(b=>b.classList.toggle('on',b.dataset.show===show));
   $('#rateP').textContent=rate()?'1$ = '+rate().toLocaleString('en-US')+' ل.س'+(rateToday()?'':' · حدّثه'):'أدخل سعر الصرف';
   $('#shopName').textContent=S.settings.shop||'OH MY DOG';
