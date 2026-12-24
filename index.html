@@ -201,7 +201,7 @@ const sp=p=>PC(p)===base()?(+p.price||0):nice(bp(p));
 const bagP=(p,g)=>+p['p'+g]>0?+p['p'+g]:nice(bp(p)*g/1000);
 const pLbl=p=>p.cat==='أكل'?'علبة':'قطعة',split=(p,q)=>{const per=+p.per,tot=Math.round(q*per);return[Math.floor(tot/per),tot%per]},boxTxt=(p,q)=>{const[b,c]=split(p,q);return `${b} ${p.unit||''}${c?` + ${c} ${pLbl(p)}`:''} (${Math.round(q*p.per)} ${pLbl(p)})`};
 const soldU=id=>sum(Object.values(S.sales),x=>sum((x.items||[]).filter(l=>l.id===id&&!l.free),l=>(+l.q||0)*(l.m??1)));
-const BUILD='2026-12-24a';
+const BUILD='2026-12-24b';
 const ck=k=>{const[id,v]=String(k).split('|'),p=S.products[id]||{},pc=v==='p',sb=v==='s'&&p.sub,g=pc||v==='s'?0:+v||0;return{id,g,pc,sb:!!sb,m:sb?(+p.sub.q||1)/(+p.per||1):pc?1/(+p.per||1):g?g/1000:1}};
 const pieceP=p=>+p.pp>0?+p.pp:nice(bp(p)/(+p.per||1));
 const mult=g=>g?g/1000:1;
