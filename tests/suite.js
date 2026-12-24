@@ -589,6 +589,19 @@ await p.click('[data-undo]');await p.click('#cdYes');await p.waitForTimeout(250)
 await go(p,'#count');ok(!(await p.$('[data-cntb]')),'single count box');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
+cur='36 repair unconverted piece sales';
+{const p=await open({hash:'#stock'});const b=p.locator('text=إضافة الجرد مع الأسعار');if(await b.count())await b.first().click();await p.waitForTimeout(200);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));s.settings.rate=14400;
+ s.products.kk={n:'كرانشي تجربة',cat:'مكافآت',unit:'علبة',qty:21,cost:0.75,cc:'$',price:20000,pc:'ل.س'};
+ s.products.ss={n:'سائلة تجربة',cat:'مكافآت',unit:'قطعة',qty:495,cost:0.072,cc:'$',price:2000,pc:'ل.س'};
+ s.sales.s1={t:Date.now(),items:[{id:'kk',pc:1,m:1/12,n:'كرانشي تجربة · قطعة',q:3,p:16000,c:10800}],total:48000,profit:15600,disc:0,pay:'كاش',r:14400};
+ s.sales.s2={t:Date.now(),items:[{id:'ss',sb:1,m:5/125,n:'سائلة تجربة · ظرف',q:1,p:12000,c:0.072*5*14400}],total:12000,profit:6816,disc:0,pay:'كاش',r:14400};
+ localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(500);
+const S2=(await S(p)).sales;eq(S2.s1.items[0].m,1,'piece line m=1');eq(S2.s2.items[0].m,5,'sachet line = 5 pieces');
+await go(p,'#stock');ok((await txt(p,'#view')).includes('انباع 3'),'shows sold 3, not 0.25');
+await p.click('[data-undo]').catch(()=>{});
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});

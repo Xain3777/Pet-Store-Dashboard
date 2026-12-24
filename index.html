@@ -201,7 +201,7 @@ const sp=p=>PC(p)===base()?(+p.price||0):nice(bp(p));
 const bagP=(p,g)=>+p['p'+g]>0?+p['p'+g]:nice(bp(p)*g/1000);
 const pLbl=p=>p.cat==='أكل'?'علبة':'قطعة',split=(p,q)=>{const per=+p.per,tot=Math.round(q*per);return[Math.floor(tot/per),tot%per]},boxTxt=(p,q)=>{const[b,c]=split(p,q);return `${b} ${p.unit||''}${c?` + ${c} ${pLbl(p)}`:''} (${Math.round(q*p.per)} ${pLbl(p)})`};
 const soldU=id=>sum(Object.values(S.sales),x=>sum((x.items||[]).filter(l=>l.id===id&&!l.free),l=>(+l.q||0)*(l.m??1)));
-const BUILD='2026-12-23b';
+const BUILD='2026-12-24a';
 const ck=k=>{const[id,v]=String(k).split('|'),p=S.products[id]||{},pc=v==='p',sb=v==='s'&&p.sub,g=pc||v==='s'?0:+v||0;return{id,g,pc,sb:!!sb,m:sb?(+p.sub.q||1)/(+p.per||1):pc?1/(+p.per||1):g?g/1000:1}};
 const pieceP=p=>+p.pp>0?+p.pp:nice(bp(p)/(+p.per||1));
 const mult=g=>g?g/1000:1;
@@ -355,7 +355,7 @@ function stock(){
   const cats=['الكل',...CATS.filter(c=>s.pr.some(p=>p.cat===c))];
   const qtxt=p=>{if(p.svc)return'خدمة';const s0=soldU(p.id);if(+p.per>0){const[b,c]=split(p,+p.qty||0),sd=Math.round(s0*p.per);return `${b} ${esc(p.unit||'')}${c?` + ${c} ${esc(pLbl(p))}`:''} <small class="muted">(${Math.round((+p.qty||0)*p.per)} ${esc(pLbl(p))}${sd?` · انباع ${sd}`:''})</small>`}return num(p.qty)+' '+esc(p.unit||'')+(s0?` <small class="muted">(انباع ${num(Math.round(s0*1000)/1000)})</small>`:'')};
   const sell=p=>+p.per>0?`<span class="num" style="display:block">قطعة: ${fmt(conv(pieceP(p),show)??pieceP(p),show)}</span>`+(p.sub&&+p.sub.p>0?`<span class="num" style="display:block">${esc(p.sub.n||'ظرف')} (${p.sub.q}): ${fmt(conv(+p.sub.p,show)??+p.sub.p,show)}</span>`:''):p.bulk?BAGS.map(g=>`<span class="num" style="display:block">${g}غ: ${fmt(conv(bagP(p,g),show)??bagP(p,g),show)}</span>`).join('')+`<small class="muted">100غ = ${esc(mtxt(bp(p)/10))}</small>`:sp(p)>0?money(sp(p)):`<span class="neg">${+p.price>0?'أدخل سعر الصرف':'أدخل السعر'}</span>`;
-  const marg=p=>{const pr=+p.per>0?pieceP(p)*p.per:p.bulk?bagP(p,200)/0.2:sp(p),c=bc(p);return pr>0&&c>0?Math.round((pr-c)/c*100)+'%':'—'};
+  const marg=p=>{const pr=+p.per>0?pieceP(p)*p.per:p.bulk?bagP(p,200)/0.2:sp(p),c=bc(p);if(!(pr>0&&c>0))return'—';const v=Math.round((pr-c)/c*100);return v>1000?'<span class="neg">⚠️ سعر الشراء غلط؟</span>':v+'%'};
   const acts=p=>`<div class="acts">${p.svc?'':`<button data-recv="${esc(p.id)}">استلام</button>`}<button data-edit="${esc(p.id)}">تعديل</button></div>`;
   return `<h1>المخزون: ${s.pr.length} صنف بقيمة ${esc(mtxt(s.cost))}</h1>
   <div class="tools"><input id="sq" type="search" placeholder="ابحث في المخزون…" value="${esc(sq)}" aria-label="بحث"><div class="seg" style="margin:0" role="group" aria-label="طريقة العرض"><button data-sv="list" class="${sv==='list'?'on':''}">قائمة</button><button data-sv="grid" class="${sv==='grid'?'on':''}">شبكة</button></div><button class="pri" id="newP">+ صنف جديد</button></div>
@@ -665,7 +665,11 @@ $('#rateP').onclick=()=>{const f=$('#xform');f.r.value=rate()||'';$('#xd').showM
 $('#xform').addEventListener('submit',e=>{e.preventDefault();setRate(e.target.r.value);$('#xd').close()});$('#xdCancel').onclick=()=>$('#xd').close();
 document.querySelector('header').addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(!b)return;show=b.dataset.show;try{localStorage.setItem('omd-show',show)}catch(x){}render()});
 let migrating=false;
-async function toPieces(){if(migrating||!loaded)return;const L=Object.entries(S.products).filter(([,p])=>+p.per>0||p.sub);if(!L.length)return;migrating=true;
+let fixedSales=false;
+async function fixPieceSales(){if(fixedSales||migrating||!loaded||!Object.keys(S.sales).length)return;fixedSales=true;
+  for(const[sid,x]of Object.entries(S.sales)){let ch=false;const items=(x.items||[]).map(l=>{const p=S.products[l.id];if(!p||l.free||l.g||p.bulk||+p.per>0||!(+l.m<1))return l;
+    const c=bc(p),m=c>0&&+l.c>0?Math.max(1,Math.round(+l.c/c)):1;ch=true;return{...l,m}});if(ch)await put('sales',sid,{...x,items})}}
+async function toPieces(){if(migrating||!loaded)return;const L=Object.entries(S.products).filter(([,p])=>+p.per>0||p.sub);if(!L.length)return fixPieceSales();migrating=true;
   try{const conv={};for(const[id,p]of L){const per=+p.per>0?+p.per:1,n={...p};delete n.per;delete n.pp;delete n.sub;
     n.qty=Math.round((+p.qty||0)*per*1e6)/1e6;n.min=Math.round((+p.min||0)*per*1e6)/1e6;n.cost=Math.round((+p.cost||0)/per*1e6)/1e6;
     if(+p.pp>0){n.price=+p.pp;n.pc='ل.س'}else if(isAuto(p)){n.price=autoPrice(n)}else{const v=(+p.price||0)/per;n.price=PC(p)==='ل.س'?nice(v):Math.round(v*1e4)/1e4}
