@@ -590,19 +590,19 @@ await go(p,'#count');ok(!(await p.$('[data-cntb]')),'single count box');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 cur='who recorded what';
-{const w=await open({sb:true});await w.waitForTimeout(200);await w.evaluate(()=>__team.push('leen@ohmydog.test'));
+{const w=await open({sb:true});await w.waitForTimeout(200);await w.evaluate(()=>__team.push('leen@bison.petshop'));
 await w.fill('#lform [name=em]',' Leen ');await w.fill('#lform [name=pw]','pw123');await w.click('#lgo');await w.waitForTimeout(300);
 ok(!(await w.isVisible('#ld')),'short username logs in');
-await w.evaluate(()=>{__sbRemote('meta/settings',{cur:'ل.س',rate:10000});__sbRemote('products/a1',{n:'صنف',cat:'أدوات',qty:5,unit:'قطعة',min:1,cost:100,price:200,by:'ali@ohmydog.test',bd:'P1'})});await w.waitForTimeout(100);
+await w.evaluate(()=>{__sbRemote('meta/settings',{cur:'ل.س',rate:10000});__sbRemote('products/a1',{n:'صنف',cat:'أدوات',qty:5,unit:'قطعة',min:1,cost:100,price:200,by:'ali@bison.petshop',bd:'P1'})});await w.waitForTimeout(100);
 await go(w,'#sell');await w.click('[data-add="a1"]');await w.click('#checkout');await w.waitForTimeout(250);
 const sale=await w.evaluate(()=>Object.values(__rows).find(r=>r.col==='sales').data);
-eq(sale.by,'leen@ohmydog.test','sale carries seller account');ok(/#[A-Z0-9]{1,4}$/.test(sale.bd),'sale carries phone '+sale.bd);
+eq(sale.by,'leen@bison.petshop','sale carries seller account');ok(/#[A-Z0-9]{1,4}$/.test(sale.bd),'sale carries phone '+sale.bd);
 ok((await txt(w,'#view')).includes('👤 لين'),'seller name shown on the sale');
-const pr=await w.evaluate(()=>__rows['products/a1'].data);eq(pr.qty,4,'stock moved');eq(pr.by,'ali@ohmydog.test','original recorder kept');eq(pr.ub,'leen@ohmydog.test','last editor recorded');
-await w.evaluate(()=>{__log.push({id:2,at:new Date().toISOString(),email:'zein@ohmydog.test',device:'iPhone #AB12',action:'delete',col:'sales',path:'sales/x',before:{total:5000,items:[{n:'<b>عطر</b>',q:2}]},after:null},{id:1,at:new Date().toISOString(),email:'leen@ohmydog.test',device:null,action:'update',col:'products',path:'products/a1',before:{n:'صنف',qty:5},after:{n:'صنف',qty:4}})});
+const pr=await w.evaluate(()=>__rows['products/a1'].data);eq(pr.qty,4,'stock moved');eq(pr.by,'ali@bison.petshop','original recorder kept');eq(pr.ub,'leen@bison.petshop','last editor recorded');
+await w.evaluate(()=>{__log.push({id:2,at:new Date().toISOString(),email:'zein@bison.petshop',device:'iPhone #AB12',action:'delete',col:'sales',path:'sales/x',before:{total:5000,items:[{n:'<b>عطر</b>',q:2}]},after:null},{id:1,at:new Date().toISOString(),email:'leen@bison.petshop',device:null,action:'update',col:'products',path:'products/a1',before:{n:'صنف',qty:5},after:{n:'صنف',qty:4}})});
 await go(w,'#log');await w.waitForTimeout(150);const L=await txt(w,'#view');
 ok(L.includes('زين')&&L.includes('حذف')&&L.includes('iPhone #AB12'),'log shows person, action and phone');ok(L.includes('5 → 4'),'log shows quantity change');ok(L.includes('<b>عطر</b>'),'log text escaped');
-await w.click('[data-lw=leen]');await w.waitForTimeout(150);eq(await w.$$eval('#view .row',x=>x.length),1,'filter by person');eq(await w.evaluate(()=>__logq.at(-1)),'leen@ohmydog.test','filter runs in the database');
+await w.click('[data-lw=leen]');await w.waitForTimeout(150);eq(await w.$$eval('#view .row',x=>x.length),1,'filter by person');eq(await w.evaluate(()=>__logq.at(-1)),'leen@bison.petshop','filter runs in the database');await w.click('[data-lw=shop]');await w.waitForTimeout(100);eq(await w.evaluate(()=>__logq.at(-1)),'shop@ohmydog.test','shared shop account keeps its old address');
 await w.setViewportSize({width:390,height:844});await w.click('[data-lw=""]');await w.waitForTimeout(150);ok(await w.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'log fits phone');await w.screenshot({path:SHOT+'log.png'});
 await go(w,'#sell');await w.screenshot({path:SHOT+'sell-who.png',fullPage:true});
 ok(!w.errs.length,'no errors '+w.errs.join('|'));await w.context().close()}

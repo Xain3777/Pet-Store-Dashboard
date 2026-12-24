@@ -233,8 +233,8 @@ month=mk(Date.now());
 
 /* who recorded what: every shared document carries its creator (by, bd) and last editor (ub, ud, ut).
    The database trigger in supabase/tracking.sql sets the emails itself, so they cannot be faked from a phone. */
-const DOMAIN='@ohmydog.test',NAMES={leen:'لين',ali:'علي',zein:'زين',joulie:'جولي',shop:'حساب المحل المشترك'};
-const toEmail=v=>{v=String(v).trim().toLowerCase();return v.includes('@')?v:v+DOMAIN};
+const DOMAIN='@bison.petshop',NAMES={leen:'لين',ali:'علي',zein:'زين',joulie:'جولي',shop:'حساب المحل المشترك'};
+const toEmail=v=>{v=String(v).trim().toLowerCase();return v.includes('@')?v:v==='shop'?'shop@ohmydog.test':v+DOMAIN};
 const uname=em=>{const k=String(em||'').split('@')[0].toLowerCase();return NAMES[k]||k||'من خارج التطبيق'};
 let devName='';
 async function initDev(){
@@ -634,7 +634,7 @@ async function saveCount(){
 let logRows=null,logErr='',logWho='',logSeq=0;
 async function loadLog(){
   if(!sbc||!db)return;const n=++logSeq;logErr='';
-  let q=sbc.from('petshop_log').select('id,at,email,device,action,col,path,before,after');if(logWho)q=q.eq('email',logWho+DOMAIN);
+  let q=sbc.from('petshop_log').select('id,at,email,device,action,col,path,before,after');if(logWho)q=q.eq('email',toEmail(logWho));
   let res;try{res=await q.order('id',{ascending:false}).limit(200)}catch(e){res={error:e}}
   if(n!==logSeq)return;if(res.error){logErr='تعذّر تحميل السجل';logRows=null}else logRows=res.data||[];
   if(view==='log')render()}
