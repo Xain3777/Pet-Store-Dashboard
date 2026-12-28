@@ -71,6 +71,7 @@ label{display:block;font-size:14px;color:var(--mute)}label input,label select{ma
 .bxin{display:flex;gap:6px}.bxin label{flex:1;font-size:12px;margin:0}.bxin input{min-width:64px;margin-top:2px}
 .tp summary{list-style:none;cursor:pointer}.tp summary::-webkit-details-marker{display:none}.tpd{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:8px;padding:10px;border-radius:12px;background:var(--bg);font-size:14px;color:var(--mute)}.tpd b{color:var(--ink)}
 .gone{display:none!important}
+.clk{font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--bg)}.clk b{font-size:16px}
 .who{font-weight:700;cursor:pointer;min-height:36px}.who.none{background:var(--oak);color:#fff;border-color:var(--oak)}.whoL{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whoL button{min-height:64px;font-size:18px}
 .kpis3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}.kpis3 .card{margin:0}
 .gbar{position:relative;height:14px;background:var(--line);border-radius:99px;margin:10px 0 6px}.gbar i{display:block;height:100%;border-radius:99px}.gbar b{position:absolute;top:-4px;width:3px;height:22px;background:var(--coral);border-radius:2px;transform:translateX(50%)}.gbar b.gl{background:var(--ink)}
@@ -102,7 +103,7 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
 <body>
 <header class="band"><div class="wrap hd">
   <div class="logo"><i aria-hidden="true">🐾</i><div><div class="sign" id="shopName">OH MY DOG</div><p id="dateLine">Pet Shop</p></div></div>
-  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><button class="pill who" id="whoP" type="button"></button><div class="cur" role="group" aria-label="عملة العرض"><button data-show="ل.س">ل.س</button><button data-show="$">$</button></div><button class="pill" id="rateP" style="min-height:36px;cursor:pointer"></button><span class="pill" id="status">جارٍ التحميل…</span></div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span class="pill clk" id="clk" aria-live="off"></span><button class="pill who" id="whoP" type="button"></button><div class="cur" role="group" aria-label="عملة العرض"><button data-show="ل.س">ل.س</button><button data-show="$">$</button></div><button class="pill" id="rateP" style="min-height:36px;cursor:pointer"></button><span class="pill" id="status">جارٍ التحميل…</span></div>
 </div></header>
 <nav><div class="wrap">
   <a href="#home" data-v="home"><i aria-hidden="true">🏠</i>الرئيسية</a><a href="#goals" data-v="goals"><i aria-hidden="true">🎯</i>الأهداف</a><a href="#sell" data-v="sell"><i aria-hidden="true">🛒</i>بيع سريع</a><a href="#stock" data-v="stock"><i aria-hidden="true">📦</i>المخزون</a><a href="#expenses" data-v="expenses"><i aria-hidden="true">🧾</i>المصاريف</a><a href="#customers" data-v="customers"><i aria-hidden="true">👥</i>الزبائن والدَّين</a><a href="#drawer" data-v="drawer"><i aria-hidden="true">💵</i>الدرج</a><a href="#costs" data-v="costs"><i aria-hidden="true">🏪</i>تكاليف المحل</a><a href="#count" data-v="count"><i aria-hidden="true">📋</i>الجرد</a><a href="#partners" data-v="partners"><i aria-hidden="true">🤝</i>الشركاء والتوزيع</a><a href="#todo" data-v="todo"><i aria-hidden="true">✨</i>التحسينات</a><a href="#prefs" data-v="prefs"><i aria-hidden="true">⚙️</i>الإعدادات</a>
@@ -203,7 +204,7 @@ const sp=p=>PC(p)===base()?(+p.price||0):nice(bp(p));
 const bagP=(p,g)=>+p['p'+g]>0?+p['p'+g]:nice(bp(p)*g/1000);
 const pLbl=p=>p.cat==='أكل'?'علبة':'قطعة',split=(p,q)=>{const per=+p.per,tot=Math.round(q*per);return[Math.floor(tot/per),tot%per]},boxTxt=(p,q)=>{const[b,c]=split(p,q);return `${b} ${p.unit||''}${c?` + ${c} ${pLbl(p)}`:''} (${Math.round(q*p.per)} ${pLbl(p)})`};
 const soldU=id=>sum(Object.values(S.sales),x=>sum((x.items||[]).filter(l=>l.id===id&&!l.free),l=>(+l.q||0)*(l.m??1)));
-const BUILD='2026-12-24e';
+const BUILD='2026-12-28a';
 const ck=k=>{const[id,v]=String(k).split('|'),p=S.products[id]||{},pc=v==='p',sb=v==='s'&&p.sub,g=pc||v==='s'?0:+v||0;return{id,g,pc,sb:!!sb,m:sb?(+p.sub.q||1)/(+p.per||1):pc?1/(+p.per||1):g?g/1000:1}};
 const pieceP=p=>+p.pp>0?+p.pp:nice(bp(p)/(+p.per||1));
 const mult=g=>g?g/1000:1;
@@ -669,6 +670,8 @@ function prefs(){
 }
 async function copyTSV(rows){try{await navigator.clipboard.writeText(rows.map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n'));toast('تم النسخ')}catch(e){toast('تعذّر النسخ')}}
 
+function tick(){const d=new Date(),e=$('#clk');if(e)e.innerHTML=`🕒 <b>${d.toLocaleTimeString('ar-SY-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</b> · ${d.toLocaleDateString('ar-SY-u-nu-latn',{weekday:'long',day:'numeric',month:'numeric'})}`}
+tick();setInterval(tick,15000);
 $('#whoP').onclick=()=>{if(sbUser)return toast('داخل باسم '+who()+' ('+sbUser+')');askWho()};
 let whoAsked=false;
 $('#rateP').onclick=()=>{const f=$('#xform');f.r.value=rate()||'';$('#xd').showModal();f.r.focus()};
