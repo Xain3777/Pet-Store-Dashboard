@@ -209,7 +209,7 @@ const sp=p=>PC(p)===base()?(+p.price||0):nice(bp(p));
 const bagP=(p,g)=>+p['p'+g]>0?+p['p'+g]:nice(bp(p)*g/1000);
 const pLbl=p=>p.cat==='أكل'?'علبة':'قطعة',split=(p,q)=>{const per=+p.per,tot=Math.round(q*per);return[Math.floor(tot/per),tot%per]},boxTxt=(p,q)=>{const[b,c]=split(p,q);return `${b} ${p.unit||''}${c?` + ${c} ${pLbl(p)}`:''} (${Math.round(q*p.per)} ${pLbl(p)})`};
 const soldU=id=>sum(Object.values(S.sales),x=>sum((x.items||[]).filter(l=>l.id===id&&!l.free),l=>(+l.q||0)*(l.m??1)));
-const BUILD='2027-01-03c';
+const BUILD='2027-01-03e';
 const ck=k=>{const[id,v]=String(k).split('|'),p=S.products[id]||{},pc=v==='p',sb=v==='s'&&p.sub,g=pc||v==='s'?0:+v||0;return{id,g,pc,sb:!!sb,m:sb?(+p.sub.q||1)/(+p.per||1):pc?1/(+p.per||1):g?g/1000:1}};
 const pieceP=p=>+p.pp>0?+p.pp:nice(bp(p)/(+p.per||1));
 const mult=g=>g?g/1000:1;
@@ -437,7 +437,7 @@ function openC(id,fromSell){editC=id;cFromSell=!!fromSell;const c=id?S.customers
   for(const k of['n','ph','pet','note'])f[k].value=c[k]||'';$('#cud').showModal();setTimeout(()=>f.n.focus(),50)}
 const dayK=t=>dk(t);
 function drIn(x){return x.pay==='كاش'?+x.total||0:0}
-const drZ=()=>+((S.settings.drZero||{}).t)||0;
+const DR_START=new Date(2027,0,1).getTime(),drZ=()=>Math.max(DR_START,+((S.settings.drZero||{}).t)||0);/* everything before 1 Jan 2027 was withdrawn */
 function drawerBal(tEnd){const z=drZ();if(tEnd<=z)return 0;const inZ=x=>x.t>=z&&x.t<tEnd;let b=0;for(const x of Object.values(S.sales))if(inZ(x))b+=drIn(x);
   for(const y of Object.values(S.payments))if(inZ(y)&&y.pay!=='تحويل')b+=+y.amt||0;
   for(const e of Object.values(S.expenses))if(inZ(e)&&fromDrawer(e))b-=+e.amt||0;
@@ -447,7 +447,7 @@ function drMoves(){const ts=[...Object.values(S.sales),...Object.values(S.paymen
   for(let d=new Date(now);d>=first&&rows.length<31;d.setDate(d.getDate()-1)){const t0=d.getTime(),e=new Date(d);e.setDate(e.getDate()+1);const t1=e.getTime(),inR=x=>x.t>=t0&&x.t<t1;
     const cin=sum(Object.values(S.sales).filter(inR),drIn)+sum(Object.values(S.payments).filter(y=>inR(y)&&y.pay!=='تحويل'),y=>y.amt),ex=sum(Object.values(S.expenses).filter(x=>inR(x)&&fromDrawer(x)),x=>x.amt);
     const ds=Object.values(S.draws).filter(x=>inR(x)&&fromDrawer(x));if(!cin&&!ex&&!ds.length)continue;
-    rows.push(`<tr><td>${esc(d.toLocaleDateString('ar-SY-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric'}))}</td><td class="n num">${cin?esc(mtxt(cin)):'—'}</td><td class="n num">${ex?'− '+esc(mtxt(ex)):'—'}</td><td>${ds.length?ds.map(x=>`${esc(drWho(x))}: − ${esc(mtxt(x.amt))}`).join('<br>'):'—'}</td><td class="n num"><b>${esc(mtxt(drawerBal(t1)))}</b></td></tr>`)}
+    rows.push(`<tr><td>${esc(d.toLocaleDateString('ar-SY-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric'}))}</td><td class="n num">${cin?esc(mtxt(cin)):'—'}</td><td class="n num">${ex?'− '+esc(mtxt(ex)):'—'}</td><td>${ds.length?ds.map(x=>`${esc(drWho(x))}: − ${esc(mtxt(x.amt))}`).join('<br>'):'—'}</td><td class="n num">${t0<DR_START?`<small class="muted">يوم لحالو: ${esc(mtxt(cin-ex-sum(ds,x=>x.amt)))}</small>`:`<b>${esc(mtxt(drawerBal(t1)))}</b>`}</td></tr>`)}
   return `<div class="card" data-fold="moves" id="drMoves" style="margin-top:14px"><h2>📒 حركة الدرج يوم بيوم</h2><div class="scroll"><table><thead><tr><th>اليوم</th><th>دخل كاش</th><th>مصاريف</th><th>مين سحب</th><th>بالدرج آخر اليوم</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></div>`}
 function drawerCalc(day){
   const on=x=>dk(x.t)===day,sales=Object.values(S.sales).filter(on);
@@ -455,7 +455,7 @@ function drawerCalc(day){
   const cash=sum(sales.filter(x=>x.pay==='كاش'),x=>x.total),trans=sum(sales.filter(x=>x.pay==='تحويل'),x=>x.total),debt=sum(sales.filter(x=>x.pay==='دَين'),x=>x.total);
   const pays=Object.values(S.payments).filter(on),payCash=sum(pays.filter(y=>y.pay!=='تحويل'),y=>y.amt),payTr=sum(pays.filter(y=>y.pay==='تحويل'),y=>y.amt);
   const exp=sum(Object.values(S.expenses).filter(e=>on(e)&&fromDrawer(e)),e=>e.amt),drw=sum(Object.values(S.draws).filter(d=>on(d)&&fromDrawer(d)),d=>d.amt);
-  const[yy,mm,dd]=String(day).split('-').map(Number);return{prev,open:drawerBal(new Date(yy,mm-1,dd).getTime()),cash,trans,debt,payCash,payTr,exp,drw};
+  const[yy,mm,dd]=String(day).split('-').map(Number),d0=new Date(yy,mm-1,dd).getTime();return{prev,old:d0<DR_START,open:d0<DR_START?(prev?+(prev.left??0)||0:0):drawerBal(d0),cash,trans,debt,payCash,payTr,exp,drw};
 }
 function daySales(day,dv,past){
   const ss=Object.entries(S.sales).filter(([,x])=>dk(x.t)===day).sort((a,b)=>a[1].t-b[1].t),rev=sum(ss,([,x])=>x.total),prof=sum(ss,([,x])=>x.profit||0);
@@ -536,7 +536,7 @@ function weekReport(){
   </tbody></table></div>`:'<p class="empty">ما في مبيعات بهالأسبوع</p>'}</div>`;
 }
 function drawer(){
-  const dv=dday||tdk(),past=dv!==tdk(),day=dk(dayT(dv)),done=Object.values(S.closes).find(c=>c.day===day),D=drawerCalc(day),open=D.open,exp=open+D.cash+D.payCash-D.exp-D.drw;
+  const dv=dday||tdk(),past=dv!==tdk(),day=dk(dayT(dv)),done=Object.values(S.closes).find(c=>c.day===day),D=drawerCalc(day),open=D.old&&done?done.open:D.open,exp=open+D.cash+D.payCash-D.exp-D.drw;
   const cdk=c=>{const[y,m,d]=String(c.day).split('-').map(Number);return new Date(y,m-1,d).getTime()},hist=Object.values(S.closes).sort((a,b)=>cdk(b)-cdk(a)).slice(0,14);
   const ln=(l,v,sg)=>`<div class="row"><span>${l}</span><span class="num">${sg||''}${esc(mtxt(v))}</span></div>`;
   const now=drawerBal(Date.now()+1),dsT=new Date();dsT.setHours(0,0,0,0);const myDr=Object.entries(S.draws).filter(([,x])=>x.t>=dsT.getTime()-6*864e5).sort((a,b)=>b[1].t-a[1].t);
@@ -551,21 +551,22 @@ function drawer(){
     <details style="grid-column:1/-1"><summary class="muted" style="cursor:pointer">🔄 تصفير الدرج (الدرج فاضي هلق)</summary>
       <p class="muted" style="font-size:13px">إذا المصاري انسحبت كلها والدرج فاضي، صفّرو. إذا بتعرف مين أخدها اختار اسمو حتى تنحسب عليه بالأرباح.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="zWho" style="width:auto"><option value="">ما بعرف / مو مهم</option>${PEOPLE().map(n=>`<option>${esc(n)}</option>`).join('')}</select><button type="button" class="warn" id="drZero">صفّر الدرج</button></div>
-      ${drZ()?`<p class="muted" style="font-size:13px">آخر تصفير: ${esc(new Date(drZ()).toLocaleString('ar-SY-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}))}${S.settings.drZero.by?' · '+esc(S.settings.drZero.by):''}</p>`:''}</details>
+      ${S.settings.drZero?`<p class="muted" style="font-size:13px">آخر تصفير: ${esc(new Date(drZ()).toLocaleString('ar-SY-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}))}${S.settings.drZero.by?' · '+esc(S.settings.drZero.by):''}</p>`:''}</details>
     ${myDr.length?`<div style="grid-column:1/-1">${myDr.map(([id,x])=>`<div class="row"><span>👤 ${esc(drWho(x))} · <small class="muted">${esc(new Date(x.t).toLocaleDateString('ar-SY-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric'}))}${x.note?' · '+esc(x.note):''}</small></span><span>${money(x.amt,true,x.r)} <button type="button" class="warn" data-deld="${esc(id)}" style="min-height:30px;font-size:13px;padding:0 8px">حذف</button></span></div>`).join('')}</div>`:''}</form>
   <h2>جرد الدرج اليومي</h2>
   <div class="tools"><label style="display:flex;gap:8px;align-items:center;margin:0">اليوم المعروض<input id="dday" type="date" max="${tdk()}" value="${dv}" style="margin:0;width:auto"></label>${past?'<button id="ddayNow">ارجع لليوم</button>':''}</div>
-  ${past?`<p class="past">📅 تعرض جرد يوم سابق: ${esc(dv)}</p>`:''}
+  ${past?`<p class="past">📅 تعرض جرد يوم سابق: ${esc(dv)}${D.old?' · قبل كانون الثاني 2027: كل يوم لحالو':''}</p>`:''}
   <div class="two" style="margin-top:0">
   <div class="card"><h2>المتوقع في الدرج ${past?'يوم '+esc(dv):'اليوم'}</h2>
     ${ln('رصيد بداية اليوم',open)}${ln('مبيعات كاش',D.cash,'+ ')}${ln('دفعات ديون كاش',D.payCash,'+ ')}${ln('مصاريف من الدرج',D.exp,'− ')}${ln('سحوبات من الدرج',D.drw,'− ')}
     <div class="total"><span>المتوقع</span>${money(exp)}</div>
     <p class="muted" style="font-size:13px">لا تدخل الدرج: تحويلات ${esc(mtxt(D.trans+D.payTr))} · مبيعات بالدَّين ${esc(mtxt(D.debt))}</p></div>
   <form class="card form" id="drform" data-rest="${exp-open}" data-day="${esc(dv)}"><h2 style="grid-column:1/-1;margin:0">${done?(past?'تم جرد هذا اليوم، يمكنك تعديله':'تم الجرد اليوم، يمكنك تعديله'):(past?'سجّل جرد هذا اليوم':'عُدّ الدرج الآن')}</h2>
-    <input name="open" type="hidden" value="${Math.round(open*100)/100}">
+    ${D.old?`<label>رصيد بداية اليوم<input name="open" type="number" step="any" inputmode="decimal" value="${Math.round((done?done.open:open)*100)/100}"></label>`:`<input name="open" type="hidden" value="${Math.round(open*100)/100}">`}
     <label>المعدود بالليرة<input name="cs" type="number" step="any" inputmode="decimal" value="${done?done.cs:''}" placeholder="0"></label>
     <label>المعدود بالدولار<input name="cu" type="number" step="any" inputmode="decimal" value="${done?done.cu:''}" placeholder="0"></label>
 
+    ${D.old?`<label>يبقى في الدرج للغد<input name="left" type="number" step="any" inputmode="decimal" value="${done&&done.left!=null?done.left:''}" placeholder="الباقي كله"></label>`:''}
     <label style="grid-column:1/-1">ملاحظة<input name="note" value="${esc(done?.note||'')}" placeholder="اختياري"></label>
     <p id="drDiff" style="grid-column:1/-1;margin:0;font-weight:600">${done?diffTxt(done.diff):'أدخل المعدود لترى الفرق'}</p>
     <button class="pri" style="grid-column:1/-1">${past?'حفظ جرد '+esc(dv):'حفظ جرد اليوم'}</button></form></div>
@@ -867,7 +868,7 @@ V.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='rtform'){setRate(f.r.value);return}
   if(f.id==='payform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;put('payments','y'+uid(),{t:f.d&&f.d.value?dayT(f.d.value):Date.now(),c:cView,amt,pay:f.pay.value,r:rate()});toast('تم تسجيل الدفعة: '+mtxt(amt))}
   if(f.id==='drform'){const counted=drCount(f);if(isNaN(counted))return toast('أدخل سعر الصرف أولاً');const open=+f.open.value||0,expv=open+(+f.dataset.rest||0),dv=f.dataset.day||tdk(),day=dk(dayT(dv));
-    put('closes','k'+day.replace(/-/g,'_'),{t:dayT(dv),day,open,cs:+f.cs.value||0,cu:+f.cu.value||0,counted,exp:expv,diff:counted-expv,note:f.note.value.trim(),r:rate()});toast(Math.abs(counted-expv)<1?'تم الجرد: الدرج مضبوط':'تم حفظ الجرد')}
+    put('closes','k'+day.replace(/-/g,'_'),{t:dayT(dv),day,open,cs:+f.cs.value||0,cu:+f.cu.value||0,counted,exp:expv,diff:counted-expv,...(f.left?{left:f.left.value===''?counted:+f.left.value}:{}),note:f.note.value.trim(),r:rate()});toast(Math.abs(counted-expv)<1?'تم الجرد: الدرج مضبوط':'تم حفظ الجرد')}
   if(f.id==='gform'){saveSettings({goals:{d:+f.d.value||0,w:+f.w.value||0,m:+f.m.value||0},wd:Math.max(1,Math.min(31,+f.wd.value||30))});toast('تم حفظ الأهداف')}
   if(f.id==='kform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');const n=f.n.value.trim();if(!n||!(amt>0))return;put('costs','k'+uid(),{n,amt,kind:f.kind.value,note:f.note.value.trim(),t:Date.now(),r:rate()});toast('تمت الإضافة')}
   if(f.id==='xform'){const n=f.n.value.trim(),pv=+f.p.value;if(!n||!(pv>0))return;cart['x'+uid()]={free:1,n,q:1,p:pv,c:f.c.value===''?0:Math.max(0,+f.c.value||0)};toast('أُضيف للفاتورة: '+n);render();return}
