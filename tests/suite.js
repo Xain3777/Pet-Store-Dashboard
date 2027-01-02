@@ -46,6 +46,7 @@ async function open(opts={}){
   await p.route('**/fonts.*/**',r=>r.abort());
   if(opts.db)await p.addInitScript(FAKE_DB);
   if(opts.sb)await p.addInitScript(FAKE_SB);
+  if(!opts.fold)await p.addInitScript(()=>{try{localStorage.setItem('omd-fold-all','1')}catch(e){}});
   if(!opts.noWho)await p.addInitScript(()=>{try{if(!localStorage.getItem('omd-who'))localStorage.setItem('omd-who','لين')}catch(e){}});
   if(opts.init)await p.addInitScript(opts.init);
   await p.goto(U+(opts.hash||'#home'));await p.waitForTimeout(250);return p;
@@ -648,6 +649,16 @@ await go(p,'#partners');const v=await txt(p,'#view');
 ok(v.includes('80,000'),'معن gets 80,000');ok(v.includes('120,000'),'gross 120,000');
 ok(v.includes('49,000'),'لين وعلي 49,000');ok(v.includes('55,000'),'زين وجولي 55,000');ok(v.includes('5,000 ل.س')&&v.includes('باقيلهم'),'remaining shown');
 ok(v.includes('1,500,000'),'rent half each (3,000,000/2)');
+await go(p,'#drawer');await p.click('#wform details summary');await p.selectOption('#zWho','علي');await p.click('#drZero');await yes(p);await p.waitForTimeout(200);eq(await txt(p,'h1'),'💵 بالدرج هلق: 0 ل.س','drawer zeroed');
+{const d=Object.values((await S(p)).draws).find(x=>x.note==='تصفير الدرج');eq(d&&d.who,'علي','reset logged as withdrawal by علي');near(d&&d.amt,134000,'amount = old balance')}
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
+cur='42 collapsible sections';
+{const p=await open({hash:'#expenses',fold:true});await p.waitForTimeout(400);
+ok(await p.$eval('[data-fold=exlog]',e=>e.classList.contains('shut')),'log starts closed');ok(await p.isVisible('#eform'),'main form still visible');
+await p.click('[data-fold=exlog] h2');await p.waitForTimeout(80);ok(!(await p.$eval('[data-fold=exlog]',e=>e.classList.contains('shut'))),'opens on tap');
+await p.reload();await p.waitForTimeout(400);ok(!(await p.$eval('[data-fold=exlog]',e=>e.classList.contains('shut'))),'stays open after reload');
+await go(p,'#drawer');ok(await p.$eval('[data-fold=week]',e=>e.classList.contains('shut')),'drawer week report folded');ok(await p.isVisible('#wform'),'withdraw form visible');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 await b.close();

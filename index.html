@@ -76,6 +76,7 @@ tr[data-mo-set].on td{background:var(--bg);font-weight:700}
 .msec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}.msec>summary{cursor:pointer;font-weight:700;min-height:28px}
 nav a.xtra{display:none}
 .tag{font-size:12px;background:var(--bg);border-radius:8px;padding:1px 6px}
+.fold>h2{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.fold>h2::after{content:'▾';font-size:14px;color:var(--mute);transition:transform .15s}.fold.shut>h2{margin-bottom:0}.fold.shut>h2::after{transform:rotate(90deg)}.fold.shut>:not(h2){display:none!important}
 .who{font-weight:700;cursor:pointer;min-height:36px}.who.none{background:var(--oak);color:#fff;border-color:var(--oak)}.whoL{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whoL button{min-height:64px;font-size:18px}
 .kpis3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}.kpis3 .card{margin:0}
 .gbar{position:relative;height:14px;background:var(--line);border-radius:99px;margin:10px 0 6px}.gbar i{display:block;height:100%;border-radius:99px}.gbar b{position:absolute;top:-4px;width:3px;height:22px;background:var(--coral);border-radius:2px;transform:translateX(50%)}.gbar b.gl{background:var(--ink)}
@@ -208,7 +209,7 @@ const sp=p=>PC(p)===base()?(+p.price||0):nice(bp(p));
 const bagP=(p,g)=>+p['p'+g]>0?+p['p'+g]:nice(bp(p)*g/1000);
 const pLbl=p=>p.cat==='أكل'?'علبة':'قطعة',split=(p,q)=>{const per=+p.per,tot=Math.round(q*per);return[Math.floor(tot/per),tot%per]},boxTxt=(p,q)=>{const[b,c]=split(p,q);return `${b} ${p.unit||''}${c?` + ${c} ${pLbl(p)}`:''} (${Math.round(q*p.per)} ${pLbl(p)})`};
 const soldU=id=>sum(Object.values(S.sales),x=>sum((x.items||[]).filter(l=>l.id===id&&!l.free),l=>(+l.q||0)*(l.m??1)));
-const BUILD='2027-01-03a';
+const BUILD='2027-01-03c';
 const ck=k=>{const[id,v]=String(k).split('|'),p=S.products[id]||{},pc=v==='p',sb=v==='s'&&p.sub,g=pc||v==='s'?0:+v||0;return{id,g,pc,sb:!!sb,m:sb?(+p.sub.q||1)/(+p.per||1):pc?1/(+p.per||1):g?g/1000:1}};
 const pieceP=p=>+p.pp>0?+p.pp:nice(bp(p)/(+p.per||1));
 const mult=g=>g?g/1000:1;
@@ -295,12 +296,12 @@ function home(){
     <div class="card k"><span>قيمة المخزون (بسعر الشراء)</span><b>${money(s.cost)}</b><small>بسعر البيع ${esc(mtxt(s.retail))}</small></div>
     <div class="card k"><span>أصناف تحتاج طلب</span><b class="${s.low.length?'neg':''}">${s.low.length}</b><small>من أصل ${s.pr.length} صنف</small></div>
   </div>
-  <div class="card"><h2>المبيعات والربح، آخر 14 يوماً</h2><div class="legend"><span><i style="background:var(--oak)"></i>المبيعات</span><span><i style="background:var(--moss2)"></i>الربح</span></div><div class="fig"><svg id="chart" role="img" aria-label="مخطط المبيعات اليومية"></svg></div></div>
+  <div class="card" data-fold="chart"><h2>المبيعات والربح، آخر 14 يوماً</h2><div class="legend"><span><i style="background:var(--oak)"></i>المبيعات</span><span><i style="background:var(--moss2)"></i>الربح</span></div><div class="fig"><svg id="chart" role="img" aria-label="مخطط المبيعات اليومية"></svg></div></div>
   <div class="two">${billsCard(A)}</div>
   <div class="two">
-    <div class="card" id="tops"><h2>الأكثر مبيعاً هذا الشهر</h2>${tops.length?tops.map(([n,o])=>`<details class="row tp" data-tn="${esc(n)}" ${topOpen.has(n)?'open':''} style="display:block"><summary><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(n)} <b class="num" style="color:var(--moss2)">× ${num(Math.round(o.q*1000)/1000)}</b></span>${money(o.v)}</div><div class="bar"><i style="width:${o.v/mx*100}%"></i></div></summary>
+    <div class="card" data-fold="tops" id="tops"><h2>الأكثر مبيعاً هذا الشهر</h2>${tops.length?tops.map(([n,o])=>`<details class="row tp" data-tn="${esc(n)}" ${topOpen.has(n)?'open':''} style="display:block"><summary><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(n)} <b class="num" style="color:var(--moss2)">× ${num(Math.round(o.q*1000)/1000)}</b></span>${money(o.v)}</div><div class="bar"><i style="width:${o.v/mx*100}%"></i></div></summary>
     <div class="tpd"><span>بعت <b class="num">${num(Math.round(o.q*1000)/1000)}</b> بـ ${o.b} ${o.b===1?'فاتورة':'فواتير'}</span><span>سعر البضاعة <b class="num">${esc(mtxt(o.c))}</b></span><span>إلك <b class="num">${esc(mtxt(o.v-o.c))}</b></span><span>آخر بيع ${new Date(o.last).toLocaleDateString('ar-SY-u-nu-latn',{day:'numeric',month:'long'})}</span></div></details>`).join('')+(allTops.length>6?`<button id="topAll" style="width:100%;margin-top:8px">${topAll?'عرض أقل':'عرض كل الأصناف ('+allTops.length+')'}</button>`:''):'<p class="empty">ستظهر هنا بعد أول مبيعات</p>'}</div>
-    <div class="card"><h2>تحتاج إعادة طلب</h2>${s.low.length?s.low.map(p=>`<div class="row"><span>${esc(p.n)}</span><span class="num neg">باقي ${num(p.qty)} ${esc(p.unit||'')}</span></div>`).join(''):'<p class="empty">المخزون جيد</p>'}</div>
+    <div class="card" data-fold="reorder"><h2>تحتاج إعادة طلب</h2>${s.low.length?s.low.map(p=>`<div class="row"><span>${esc(p.n)}</span><span class="num neg">باقي ${num(p.qty)} ${esc(p.unit||'')}</span></div>`).join(''):'<p class="empty">المخزون جيد</p>'}</div>
   </div>`;
 }
 let chartData=[];
@@ -436,17 +437,18 @@ function openC(id,fromSell){editC=id;cFromSell=!!fromSell;const c=id?S.customers
   for(const k of['n','ph','pet','note'])f[k].value=c[k]||'';$('#cud').showModal();setTimeout(()=>f.n.focus(),50)}
 const dayK=t=>dk(t);
 function drIn(x){return x.pay==='كاش'?+x.total||0:0}
-function drawerBal(tEnd){let b=0;for(const x of Object.values(S.sales))if(x.t<tEnd)b+=drIn(x);
-  for(const y of Object.values(S.payments))if(y.t<tEnd&&y.pay!=='تحويل')b+=+y.amt||0;
-  for(const e of Object.values(S.expenses))if(e.t<tEnd&&fromDrawer(e))b-=+e.amt||0;
-  for(const d of Object.values(S.draws))if(d.t<tEnd&&fromDrawer(d))b-=+d.amt||0;return b}
+const drZ=()=>+((S.settings.drZero||{}).t)||0;
+function drawerBal(tEnd){const z=drZ();if(tEnd<=z)return 0;const inZ=x=>x.t>=z&&x.t<tEnd;let b=0;for(const x of Object.values(S.sales))if(inZ(x))b+=drIn(x);
+  for(const y of Object.values(S.payments))if(inZ(y)&&y.pay!=='تحويل')b+=+y.amt||0;
+  for(const e of Object.values(S.expenses))if(inZ(e)&&fromDrawer(e))b-=+e.amt||0;
+  for(const d of Object.values(S.draws))if(inZ(d)&&fromDrawer(d))b-=+d.amt||0;return b}
 function drMoves(){const ts=[...Object.values(S.sales),...Object.values(S.payments),...Object.values(S.expenses),...Object.values(S.draws)].map(x=>+x.t).filter(Boolean);if(!ts.length)return'';
   const rows=[],now=new Date();now.setHours(0,0,0,0);const first=new Date(Math.min(...ts));first.setHours(0,0,0,0);
   for(let d=new Date(now);d>=first&&rows.length<31;d.setDate(d.getDate()-1)){const t0=d.getTime(),e=new Date(d);e.setDate(e.getDate()+1);const t1=e.getTime(),inR=x=>x.t>=t0&&x.t<t1;
     const cin=sum(Object.values(S.sales).filter(inR),drIn)+sum(Object.values(S.payments).filter(y=>inR(y)&&y.pay!=='تحويل'),y=>y.amt),ex=sum(Object.values(S.expenses).filter(x=>inR(x)&&fromDrawer(x)),x=>x.amt);
     const ds=Object.values(S.draws).filter(x=>inR(x)&&fromDrawer(x));if(!cin&&!ex&&!ds.length)continue;
     rows.push(`<tr><td>${esc(d.toLocaleDateString('ar-SY-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric'}))}</td><td class="n num">${cin?esc(mtxt(cin)):'—'}</td><td class="n num">${ex?'− '+esc(mtxt(ex)):'—'}</td><td>${ds.length?ds.map(x=>`${esc(drWho(x))}: − ${esc(mtxt(x.amt))}`).join('<br>'):'—'}</td><td class="n num"><b>${esc(mtxt(drawerBal(t1)))}</b></td></tr>`)}
-  return `<div class="card" id="drMoves" style="margin-top:14px"><h2>📒 حركة الدرج يوم بيوم</h2><div class="scroll"><table><thead><tr><th>اليوم</th><th>دخل كاش</th><th>مصاريف</th><th>مين سحب</th><th>بالدرج آخر اليوم</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></div>`}
+  return `<div class="card" data-fold="moves" id="drMoves" style="margin-top:14px"><h2>📒 حركة الدرج يوم بيوم</h2><div class="scroll"><table><thead><tr><th>اليوم</th><th>دخل كاش</th><th>مصاريف</th><th>مين سحب</th><th>بالدرج آخر اليوم</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></div>`}
 function drawerCalc(day){
   const on=x=>dk(x.t)===day,sales=Object.values(S.sales).filter(on);
   const cd=c=>{const[y,m,d]=String(c.day).split('-').map(Number);return new Date(y,m-1,d).getTime()},me=cd({day}),prev=Object.values(S.closes).filter(c=>cd(c)<me).sort((a,b)=>cd(b)-cd(a))[0];
@@ -461,7 +463,7 @@ function daySales(day,dv,past){
   const items=Object.entries(by).sort((a,b)=>b[1].v-a[1].v),pays=['كاش','تحويل','دَين'].map(p=>[p,sum(ss.filter(([,x])=>x.pay===p),([,x])=>x.total)]).filter(x=>x[1]);
   const exps=Object.values(S.expenses).filter(e=>dk(e.t)===day);
   const tm=t=>new Date(t).toLocaleTimeString('ar-SY-u-nu-latn',{hour:'numeric',minute:'2-digit'});
-  return `<div class="card" id="daySales" style="margin-top:14px"><h2>🧾 مبيعات ${past?'يوم '+esc(dv):'اليوم'}</h2>
+  return `<div class="card" data-fold="daysales" id="daySales" style="margin-top:14px"><h2>🧾 مبيعات ${past?'يوم '+esc(dv):'اليوم'}</h2>
   ${ss.length?`<div class="kpis3" style="margin-bottom:8px"><div><span class="muted">المبيعات</span><b class="num" style="display:block;font-size:22px">${esc(mtxt(rev))}</b><small class="muted">${ss.length} ${ss.length===1?'فاتورة':'فواتير'}</small></div>
     <div><span class="muted">الربح</span><b class="num" style="display:block;font-size:22px">${esc(mtxt(prof))}</b></div>
     <div><span class="muted">حسب الدفع</span><div class="num">${pays.map(([p,v])=>`${p}: ${esc(mtxt(v))}`).join('<br>')}</div></div></div>
@@ -486,7 +488,7 @@ function monthReport(){
   const ppl={};ss.forEach(x=>{const k=x.by||'بدون اسم',o=ppl[k]||(ppl[k]={n:0,v:0});o.n++;o.v+=+x.total||0});
   const fdt=t=>new Date(t).toLocaleDateString('ar-SY-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric'});
   const sec=(k,title,body)=>`<details class="msec" data-mo="${k}" ${op(k)}><summary>${title}</summary><div style="margin-top:8px">${body}</div></details>`;
-  return `<div class="card" id="monthRep" style="margin-top:14px"><h2>📅 جرد الشهر: ${esc(ttl)}</h2>
+  return `<div class="card" data-fold="month" id="monthRep" style="margin-top:14px"><h2>📅 جرد الشهر: ${esc(ttl)}</h2>
   <div class="tools" style="margin:0 0 10px"><button data-mo-step="-1">→ الشهر السابق</button>${mo<0?'<button data-mo-step="1">الشهر التالي ←</button><button data-mo-step="0">هذا الشهر</button>':''}</div>
   ${ss.length||ex.length?`<div class="kpis3">
     <div class="card k"><span>بعت</span><b class="num">${M(rev)}</b><small>${ss.length} ${ss.length===1?'فاتورة':'فواتير'} · ${dl.length} يوم</small></div>
@@ -519,7 +521,7 @@ function weekReport(){
   const by={};ss.forEach(x=>{const f=x.total&&x.disc?x.total/(x.total+x.disc):1;(x.items||[]).forEach(l=>{const o=by[l.n]||(by[l.n]={q:0,v:0,c:0});const q=+l.q||0;o.q+=q;o.v+=q*(+l.p||0)*f;o.c+=q*(+l.c||0)})});
   const items=Object.entries(by).sort((x,y)=>y[1].v-x[1].v);
   const exp=sum(Object.values(S.expenses).filter(e=>e.t>=t0&&e.t<t1),e=>e.amt),rentW=rentM()/30*7,net=prof-exp-rentW;
-  return `<div class="card" id="weekRep" style="margin-top:14px"><h2>🗓️ جرد الأسبوع: ${esc(fd(a))} – ${esc(fd(last))}</h2>
+  return `<div class="card" data-fold="week" id="weekRep" style="margin-top:14px"><h2>🗓️ جرد الأسبوع: ${esc(fd(a))} – ${esc(fd(last))}</h2>
   <div class="tools" style="margin:0 0 10px"><button data-wk="-1">→ الأسبوع السابق</button>${wk<0?'<button data-wk="1">الأسبوع التالي ←</button><button data-wk="0">هذا الأسبوع</button>':''}</div>
   ${ss.length?`<div class="kpis3">
     <div class="card k"><span>بعت</span><b class="num">${esc(mtxt(rev))}</b><small>${ss.length} ${ss.length===1?'فاتورة':'فواتير'}</small></div>
@@ -546,6 +548,10 @@ function drawer(){
     <label>التاريخ<input name="d" type="date" max="${tdk()}" value="${tdk()}" required></label>
     <label>ملاحظة<input name="note" placeholder="اختياري"></label>
     <button class="pri">سجّل السحب</button>
+    <details style="grid-column:1/-1"><summary class="muted" style="cursor:pointer">🔄 تصفير الدرج (الدرج فاضي هلق)</summary>
+      <p class="muted" style="font-size:13px">إذا المصاري انسحبت كلها والدرج فاضي، صفّرو. إذا بتعرف مين أخدها اختار اسمو حتى تنحسب عليه بالأرباح.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="zWho" style="width:auto"><option value="">ما بعرف / مو مهم</option>${PEOPLE().map(n=>`<option>${esc(n)}</option>`).join('')}</select><button type="button" class="warn" id="drZero">صفّر الدرج</button></div>
+      ${drZ()?`<p class="muted" style="font-size:13px">آخر تصفير: ${esc(new Date(drZ()).toLocaleString('ar-SY-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}))}${S.settings.drZero.by?' · '+esc(S.settings.drZero.by):''}</p>`:''}</details>
     ${myDr.length?`<div style="grid-column:1/-1">${myDr.map(([id,x])=>`<div class="row"><span>👤 ${esc(drWho(x))} · <small class="muted">${esc(new Date(x.t).toLocaleDateString('ar-SY-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric'}))}${x.note?' · '+esc(x.note):''}</small></span><span>${money(x.amt,true,x.r)} <button type="button" class="warn" data-deld="${esc(id)}" style="min-height:30px;font-size:13px;padding:0 8px">حذف</button></span></div>`).join('')}</div>`:''}</form>
   <h2>جرد الدرج اليومي</h2>
   <div class="tools"><label style="display:flex;gap:8px;align-items:center;margin:0">اليوم المعروض<input id="dday" type="date" max="${tdk()}" value="${dv}" style="margin:0;width:auto"></label>${past?'<button id="ddayNow">ارجع لليوم</button>':''}</div>
@@ -566,7 +572,7 @@ function drawer(){
   ${daySales(day,dv,past)}
   ${drMoves()}
   ${weekReport()}
-  <div class="card" style="margin-top:14px"><h2>آخر الجرود</h2>${hist.length?`<div class="scroll"><table><thead><tr><th>اليوم</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th></tr></thead><tbody>${hist.map(c=>`<tr><td class="num">${esc(c.day)}</td><td class="n">${money(c.exp,false,c.r)}</td><td class="n">${money(c.counted,false,c.r)}</td><td class="n num ${Math.abs(c.diff)<1?'':c.diff<0?'neg':''}">${Math.abs(c.diff)<1?'مضبوط':(c.diff>0?'+':'')+esc(mtxt(c.diff))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">لا جرود بعد</p>'}</div>`;
+  <div class="card" data-fold="closes" style="margin-top:14px"><h2>آخر الجرود</h2>${hist.length?`<div class="scroll"><table><thead><tr><th>اليوم</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th></tr></thead><tbody>${hist.map(c=>`<tr><td class="num">${esc(c.day)}</td><td class="n">${money(c.exp,false,c.r)}</td><td class="n">${money(c.counted,false,c.r)}</td><td class="n num ${Math.abs(c.diff)<1?'':c.diff<0?'neg':''}">${Math.abs(c.diff)<1?'مضبوط':(c.diff>0?'+':'')+esc(mtxt(c.diff))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">لا جرود بعد</p>'}</div>`;
 }
 const diffTxt=d=>Math.abs(d)<1?'✓ الدرج مضبوط':d<0?`<span class="neg">ناقص ${esc(mtxt(-d))}</span>`:`<span style="color:var(--moss2)">زائد ${esc(mtxt(d))}</span>`;
 function drCount(f){const cs=+f.cs.value||0,cu=+f.cu.value||0,usd=cu?toBase(cu,'$'):0;return isNaN(usd)?NaN:(base()==='ل.س'?cs:toBase(cs,'ل.س'))+usd}
@@ -591,7 +597,7 @@ function goals(){
     <div class="row"><span>الهدف</span><span class="num">${g?esc(mtxt(g)):'<span class="muted">لم يُحدَّد</span>'}</span></div>
     <p style="margin:8px 0 0;font-weight:600">${!fx?'<span class="muted">أدخل تكاليف المحل الشهرية لحساب نقطة التعادل</span>':v>=be?'<span style="color:var(--moss2)">✓ تجاوزت نقطة التعادل</span>':`<span class="neg">باقي ${esc(mtxt(be-v))} لتغطية التكاليف</span>`}${g?(v>=g?' · <span style="color:var(--moss2)">🎯 وصلت للهدف</span>':` · باقي ${esc(mtxt(g-v))} للهدف`):''}</p></div>`};
   return `<h1>الأهداف ونقطة التعادل</h1><div class="kpis3">${rows.map(card).join('')}</div>
-  <div class="two"><div class="card"><h2>كيف تُحسب نقطة التعادل؟</h2>
+  <div class="two"><div class="card" data-fold="behow"><h2>كيف تُحسب نقطة التعادل؟</h2>
     <div class="row"><span>تكاليف ثابتة شهرية</span><span class="num">${esc(mtxt(fx))}</span></div>
     <small class="muted">إيجار ${esc(mtxt(rentM()))}${salM()?' + راتب '+esc(mtxt(salM())):''} + تكاليف شهرية ${esc(mtxt(monthlyCosts()))} (من «تكاليف المحل»)</small>
     <div class="row"><span>هامش الربح من المبيعات</span><span class="num">${Math.round(M.v*100)}%</span></div><small class="muted">${M.src}</small>
@@ -643,9 +649,9 @@ function expenses(){
   <p class="muted" style="font-size:14px;margin-top:-4px">شراء البضاعة لا يُسجّل هنا، بل من «المخزون ← استلام» حتى لا يُحسب مرتين.</p>
   <div class="tools"><label style="flex:0 1 220px">الشهر<input type="month" id="month" value="${month}"></label></div>
   <div class="two" style="margin-top:0">
-    <div class="card"><h2>حسب البند</h2>${bs.length?bs.map(([c,v])=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${esc(c)}</span>${money(v)}</div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join(''):'<p class="empty">لا مصاريف لهذا الشهر</p>'}</div>
-    <div class="card"><h2>لمين</h2>${(()=>{const w={};ex.forEach(([,e])=>{const k=e.who&&e.who!=='محل'?e.who:'محل';w[k]=(w[k]||0)+(+e.amt||0)});return Object.entries(w).map(([k,v])=>`<div class="row"><span>${k==='محل'?'🏪 المحل':'👤 '+esc(k)}</span>${money(v)}</div>`).join('')||'<p class="empty">—</p>'})()}</div>
-    <div class="card"><h2>السجل</h2>${ex.length?ex.map(([id,e])=>`<div class="row"><div>${e.who&&e.who!=='محل'?`<b class="tag">👤 ${esc(e.who)}</b> `:''}${esc(e.cat)}${e.note?` <span class="muted">· ${esc(e.note)}</span>`:''}<br><small class="muted num">${new Date(e.t).toLocaleDateString('ar-SY-u-nu-latn')}</small></div><div style="text-align:end">${money(e.amt,true,e.r)}<br><button class="warn" data-delx="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">حذف</button></div></div>`).join(''):'<p class="empty">—</p>'}</div>
+    <div class="card" data-fold="excat"><h2>حسب البند</h2>${bs.length?bs.map(([c,v])=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${esc(c)}</span>${money(v)}</div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join(''):'<p class="empty">لا مصاريف لهذا الشهر</p>'}</div>
+    <div class="card" data-fold="exwho"><h2>لمين</h2>${(()=>{const w={};ex.forEach(([,e])=>{const k=e.who&&e.who!=='محل'?e.who:'محل';w[k]=(w[k]||0)+(+e.amt||0)});return Object.entries(w).map(([k,v])=>`<div class="row"><span>${k==='محل'?'🏪 المحل':'👤 '+esc(k)}</span>${money(v)}</div>`).join('')||'<p class="empty">—</p>'})()}</div>
+    <div class="card" data-fold="exlog"><h2>السجل</h2>${ex.length?ex.map(([id,e])=>`<div class="row"><div>${e.who&&e.who!=='محل'?`<b class="tag">👤 ${esc(e.who)}</b> `:''}${esc(e.cat)}${e.note?` <span class="muted">· ${esc(e.note)}</span>`:''}<br><small class="muted num">${new Date(e.t).toLocaleDateString('ar-SY-u-nu-latn')}</small></div><div style="text-align:end">${money(e.amt,true,e.r)}<br><button class="warn" data-delx="${esc(id)}" style="min-height:32px;font-size:13px;padding:0 8px">حذف</button></div></div>`).join(''):'<p class="empty">—</p>'}</div>
   </div>`;
 }
 
@@ -660,7 +666,7 @@ function allocCard(A){const P=S.settings.partners||[],need=A.opex/(A.sp[0]/100||
   </div>${billsCard(A)}`}
 function stockMargin(){const st=list().filter(p=>!p.svc&&bc(p)>0),q=p=>Math.max(0,+p.qty||0),r=sum(st,p=>q(p)*(p.bulk?bagP(p,200)*5:+p.per>0?pieceP(p)*p.per:sp(p))),c=sum(st,p=>q(p)*bc(p));return{v:r>0?Math.max(.05,(r-c)/r):.4,prof:Math.max(0,r-c),r}}
 function billsCard(A){const SM=stockMargin(),R30=marginRatio(),real=A.rev>0,M={v:real?Math.max(.05,A.real/A.rev):R30.v,prof:SM.prof},bills=A.opex,needS=bills/M.v,left=Math.max(0,bills-A.real),done=bills>0&&A.real>=bills;
-  return `<div class="card" id="bills"><h2>نقطة الأمان: متى تنغطّى الفواتير؟</h2>
+  return `<div class="card" data-fold="bills" id="bills"><h2>نقطة الأمان: متى تنغطّى الفواتير؟</h2>
   <div class="row"><span>فواتير هذا الشهر<br><small class="muted">إيجار ${esc(mtxt(rentM()))}${salM()?` + راتب ${esc(mtxt(salM()))}`:''} + مصاريف ${esc(mtxt(A.exp))}${A.lost?` + نقص جرد ${esc(mtxt(A.lost))}`:''}</small></span>${money(bills)}</div>
   <div class="row"><span>متوسط هامش الربح<br><small class="muted">${real?'من أرباح مبيعات هذا الشهر':esc(R30.src)}</small></span><b class="num">${Math.round(M.v*100)}%</b></div>
   <div class="row"><span>لازم تبيع بالشهر حتى تنغطّى الفواتير<br><small class="muted">تقريباً ${esc(mtxt(needS/workDays()))} باليوم</small></span>${money(Math.round(needS))}</div>
@@ -713,7 +719,7 @@ function partners(){
     <div class="card k"><span>بعنا</span><b class="num">${M(P.rev)}</b><small>${P.ss.length} ${P.ss.length===1?'فاتورة':'فواتير'}</small></div>
     <div class="card k"><span>معن بياخد (سعر المواد الأساسي)</span><b class="num">${M(P.cogs)}</b><small>ثمن شراء البضاعة اللي انباعت</small></div>
     <div class="card k hot"><span>الربح الإجمالي</span><b class="num">${M(P.gross)}</b><small>هامش ${P.rev?Math.round(P.gross/P.rev*100):0}%</small></div></div>
-  <div class="card"><h2>مصاريف الشهر</h2>
+  <div class="card" data-fold="pexp"><h2>مصاريف الشهر</h2>
     ${ln('🏪 مصاريف المحل (بتتقسم عالتنين)',M(P.shop))}
     ${PEOPLE().map(n=>ln('👤 مصاريف '+esc(n),P.per[n]?M(P.per[n]):'—')).join('')}</div>
   <div class="two">${P.G.map(g=>`<div class="card"><h2>${esc(g.n)}</h2>
@@ -723,16 +729,16 @@ function partners(){
     <div class="total"><span>ربح ${esc(g.n)}</span><b class="num">${M(g.share)}</b></div>
     ${ln('أخدوا من الدرج هالشهر',g.h?'− '+M(g.h):'—')}
     ${ln('<b>باقيلهم</b>','<b>'+M(g.left)+'</b>')}</div>`).join('')}</div>
-  <div class="card"><h2>👛 مين معو مصاري هالشهر</h2>
+  <div class="card" data-fold="held"><h2>👛 مين معو مصاري هالشهر</h2>
     ${ln('معن لازم ياخد (سعر المواد)',M(P.cogs))}
     ${ln('الربح الإجمالي',M(P.gross))}
     ${PEOPLE().map(n=>ln(esc(n)+' معو (سحب من الدرج)',P.held[n]?M(P.held[n]):'—')).join('')}
     ${Object.keys(P.held).filter(n=>!PEOPLE().includes(n)).map(n=>ln(esc(n||'بدون اسم')+' (سحب قديم)',M(P.held[n]))).join('')}
     <p class="muted" style="font-size:13px;margin:8px 0 0">السحب بينسجّل من صفحة «💵 الدرج».</p></div>
-  <div class="card"><h2>🏠 الإيجار</h2>
+  <div class="card" data-fold="rent"><h2>🏠 الإيجار</h2>
     ${ln('الإيجار الشهري',M(P.rent)+(rate()?' ('+num(Math.round(+S.settings.rent||0))+'$)':''))}
     ${P.G.map(g=>ln('على '+esc(g.n)+' (النص)',M(P.rent/2))).join('')}</div>
-  <div class="card"><h2>كل الأشهر</h2><div class="scroll"><table><thead><tr><th>الشهر</th><th>بعنا</th><th>معن</th><th>الربح</th><th>مصاريف المحل</th>${GROUPS().map(g=>`<th>${esc(g.n)}</th>`).join('')}</tr></thead><tbody>
+  <div class="card" data-fold="allm"><h2>كل الأشهر</h2><div class="scroll"><table><thead><tr><th>الشهر</th><th>بعنا</th><th>معن</th><th>الربح</th><th>مصاريف المحل</th>${GROUPS().map(g=>`<th>${esc(g.n)}</th>`).join('')}</tr></thead><tbody>
     ${allM.map(a=>`<tr><td class="num">${a.k}</td><td class="n num">${M(a.rev)}</td><td class="n num">${M(a.cogs)}</td><td class="n num">${M(a.gross)}</td><td class="n num">${M(a.shop)}</td>${a.G.map(g=>`<td class="n num">${M(g.share)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
 function prefs(){
@@ -778,6 +784,8 @@ async function toPieces(){if(migrating||!loaded)return;const L=Object.entries(S.
     for(const[sid,x]of Object.entries(S.sales)){if(!(x.items||[]).some(l=>conv[l.id]))continue;
       await put('sales',sid,{...x,items:x.items.map(l=>conv[l.id]?{...l,m:(l.m??1)*conv[l.id]}:l)})}
     for(const k in cart)if(conv[ck(k).id])delete cart[k];toast('صار كلشي بالقطعة')}finally{migrating=false}}
+const foldOpen=()=>{try{return JSON.parse(localStorage.getItem('omd-fold')||'[]')}catch(e){return[]}};
+function foldify(){let all=false;try{all=localStorage.getItem('omd-fold-all')==='1'}catch(e){}const o=foldOpen();document.querySelectorAll('#view [data-fold]').forEach(el=>{const h=el.querySelector('h2');if(!h)return;el.classList.add('fold');el.classList.toggle('shut',!all&&!o.includes(el.dataset.fold));h.setAttribute('role','button');h.tabIndex=0})}
 function render(){setTimeout(toPieces,0);{const w=who();if(loaded&&!w&&!sbUser&&!whoAsked&&!document.querySelector('dialog[open]')){whoAsked=true;setTimeout(askWho,0)}$('#whoP').textContent=w?'👤 '+w:'👤 مين أنت؟';$('#whoP').classList.toggle('none',!w)}
   document.querySelectorAll('[data-show]').forEach(b=>b.classList.toggle('on',b.dataset.show===show));
   $('#rateP').textContent=rate()?'1$ = '+rate().toLocaleString('en-US')+' ل.س'+(rateToday()?'':' · حدّثه'):'أدخل سعر الصرف';
@@ -785,7 +793,7 @@ function render(){setTimeout(toPieces,0);{const w=who();if(loaded&&!w&&!sbUser&&
   $('#dateLine').textContent='Pet Shop · '+new Date().toLocaleDateString('ar-SY-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view||(a.dataset.v==='more'&&XTRA.includes(view))));{const on=document.querySelector('nav a.on'),w=on&&on.parentElement;if(on&&w.scrollWidth>w.clientWidth)w.scrollTo({left:on.offsetLeft-(w.clientWidth-on.offsetWidth)/2})}
   const a=document.activeElement,fid=a&&a.id,pos=a&&a.selectionStart;
-  $('#view').innerHTML=({home,goals,sell,stock,customers,drawer,expenses,costs,count,partners,todo,prefs,more})[view]();
+  $('#view').innerHTML=({home,goals,sell,stock,customers,drawer,expenses,costs,count,partners,todo,prefs,more})[view]();foldify();
   const c=$('#chart');if(c){ro.disconnect();ro.observe(c);drawChart()}
   if(fid&&document.getElementById(fid)&&a.tagName==='INPUT'){const el=document.getElementById(fid);el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}
 }
@@ -799,7 +807,7 @@ const V=$('#view');let pending=false;
 function busy(){const a=document.activeElement;return a&&V.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.id!=='q'&&a.id!=='sq'&&a.id!=='cq'}
 function soft(){if(busy())pending=true;else{pending=false;render()}}
 V.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy()){pending=false;render()}},0));
-V.addEventListener('click',e=>{const b=e.target.closest('button,[data-mo-set]');if(!b)return;const d=b.dataset;if(b.id==='sbOut')return signOut();
+V.addEventListener('click',e=>{{const h=e.target.closest('.fold>h2');if(h){const el=h.parentElement,k=el.dataset.fold,o=foldOpen().filter(x=>x!==k);if(el.classList.toggle('shut')===false)o.push(k);try{localStorage.setItem('omd-fold',JSON.stringify(o))}catch(e){}return}}const b=e.target.closest('button,[data-mo-set]');if(!b)return;const d=b.dataset;if(b.id==='drZero'){const bal=drawerBal(Date.now()+1),w=$('#zWho').value;ask(`تصفير الدرج؟ الرصيد الحالي ${mtxt(bal)} رح يصير 0`+(w&&bal>0?` وينسجّل سحب باسم ${w}`:'')).then(async y=>{if(!y)return;const t=Date.now();if(w&&bal>0)await put('draws','d'+uid(),{t,who:w,amt:bal,note:'تصفير الدرج',r:rate(),dr:true});await saveSettings({drZero:{t:t+1,by:w||who()}});toast('صار الدرج 0')});return}if(b.id==='sbOut')return signOut();
   if(d.cat){cat=d.cat;render()}
   else if(d.add){const{id,g}=ck(d.add),p=S.products[id],l=cart[d.add]||{q:0,p:ck(d.add).sb?+p.sub.p||0:ck(d.add).pc?pieceP(p):g?bagP(p,g):sp(p)};l.q++;cart[d.add]=l;render()}
   else if(d.inc){if(cart[d.inc].free){cart[d.inc].q++;return render()}const{id,g}=ck(d.inc),p=S.products[id];if(p.svc||used(id)+ck(d.inc).m<=(+p.qty||0)+1e-9)cart[d.inc].q++;render()}
