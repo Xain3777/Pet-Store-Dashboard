@@ -64,8 +64,10 @@ eq(await txt(p,'#status'),'محفوظ على هذا الجهاز','local mode st
 ok((await txt(p,'h1')).includes('لا مبيعات اليوم'),'empty home title');
 ok(await p.isVisible('#rtform'),'rate banner shown when no rate');
 eq(await txt(p,'#rateP'),'أدخل سعر الصرف','header rate prompt');
-for(const v of['sell','stock','expenses','count','partners','prefs','home']){await p.click(`nav a[data-v=${v}]`);await p.waitForTimeout(80);
+for(const v of['sell','drawer','stock','count','expenses','partners','more','home']){await p.click(`nav a[data-v=${v}]`);await p.waitForTimeout(80);
   ok(await p.$eval(`nav a[data-v=${v}]`,a=>a.classList.contains('on')),`tab ${v} active`);ok((await txt(p,'#view h1')).length>0,`tab ${v} renders`)}
+await go(p,'#prefs');ok(await p.$eval('nav a[data-v=more]',a=>a.classList.contains('on')),'extra page highlights زيادة');
+await go(p,'#more');ok((await txt(p,'#view')).includes('الإعدادات'),'more page lists extra pages');
 await go(p,'#nonsense');ok(await p.$eval('nav a[data-v=home]',a=>a.classList.contains('on')),'unknown hash -> home');
 await go(p,'#sell');ok((await txt(p,'#tiles')).includes('لا أصناف بعد'),'empty sell state');
 
@@ -205,27 +207,12 @@ ok((await txt(p,'h1')).includes('آخر جرد قبل 0 يوم'),'last count sho
 await go(p,'#home');ok(!(await txt(p,'#view')).includes('حان موعد الجرد'),'weekly reminder cleared');
 
 cur='11 allocation math';
-// rev 19000, cogs 16000, real 3000; opex = 180000 + 300*12000 + 8000 = 3,788,000
-const A=await p.evaluate(()=>{const t=document.querySelector('#view').innerText;return t});
-ok(A.includes('3,788,000'),'opex incl. rent+expenses+shrinkage = 3,788,000');
-ok(A.includes('900 ل.س'),'operations 30% of 3000 = 900');ok(A.includes('450 ل.س'),'tax 15% = 450');ok(A.includes('150 ل.س'),'reserve 5% = 150');
-ok(A.includes('-3,785,600'),'partners pool 1500 − gap 3,787,100');ok(A.includes('-1,892,800'),'each partner half');
-ok(A.includes('باقي 3,785,000'),'bills left = 3,788,000 − profit 3,000');ok(!A.includes('12,626,667'),'no 30% rule in safety point');
+const A=await p.evaluate(()=>document.querySelector('#view').innerText);
+ok(A.includes('باقي 3,785,000'),'bills left = 3,788,000 − profit 3,000');ok(!A.includes('12,626,667'),'no 30% rule in safety point');ok(!A.includes('ضرائب ورسوم'),'old split removed from home');
 
-cur='12 partners & withdrawals';
-await go(p,'#partners');ok((await txt(p,'h1')).includes('-3,785,600'),'partners title');
-await p.selectOption('#dform [name=p]','1');await p.fill('#dform [name=amt]','10');await p.selectOption('#dform [name=ac]','$');await p.fill('#dform [name=note]','سلفة');await p.click('#dform button.pri');await p.waitForTimeout(100);
-st=await S(p);let dr=Object.entries(st.draws);eq(dr.length,1,'withdrawal saved');eq(dr[0][1].amt,120000,'$10 = 120,000');eq(dr[0][1].p,1,'partner 2');
-ok((await txt(p,'.grid4 .k:nth-child(2)')).includes('مسحوب 120,000'),'partner 2 withdrawn shown');
-await p.click(`[data-deld="${dr[0][0]}"]`);await yes(p);eq(Object.keys((await S(p)).draws).length,0,'withdrawal deleted');
-await p.fill('#pfm [name=s0]','40');await p.click('#pfm button.pri');await p.waitForTimeout(80);eq(await toastTxt(p),'مجموع نسب التوزيع يجب أن يساوي 100%','split must total 100');
-eq((await S(p)).settings.tap[0],30,'invalid split not saved');
-await p.fill('#pfm [name=s0]','30');await p.fill('#pfm [name=pct0]','60');await p.click('#pfm button.pri');await p.waitForTimeout(80);eq(await toastTxt(p),'مجموع نسب الشركاء يجب أن يساوي 100%','partner shares must total 100');
-await p.fill('#pfm [name=pct0]','60');await p.fill('#pfm [name=pct1]','40');await p.fill('#pfm [name=n0]','أحمد');await p.fill('#pfm [name=n1]','لين');await p.fill('#pfm [name=cap0]','1000000');await p.click('#pfm button.pri');await p.waitForTimeout(100);
-st=await S(p);eq(st.settings.partners[0].n,'أحمد','partner name saved');eq(st.settings.partners[1].pct,40,'share saved');
-ok((await txt(p,'.grid4')).includes('أحمد · 60%'),'partner card updated');
-await go(p,'#home');ok((await txt(p,'#view')).includes('لين (40%)'),'home allocation uses names');
-ok((await txt(p,'#view')).includes('-2,271,360'),'60% of pool');
+cur='12 profits page';
+await go(p,'#partners');let pv=await txt(p,'#view');ok(pv.includes('معن بياخد'),'supplier cost line');ok(pv.includes('16,000'),'goods cost 16,000');ok(pv.includes('3,000'),'gross profit 3,000');
+ok(pv.includes('لين وعلي')&&pv.includes('زين وجولي'),'two groups');ok(pv.includes('مين معو مصاري'),'who holds money');ok(!pv.includes('ضرائب'),'no reserve/tax split');
 
 cur='13 settings & export';
 await go(p,'#prefs');await p.fill('#sform [name=shop]','متجري');await p.fill('#sform [name=rent]','250');await p.click('#sform button.pri');await p.waitForTimeout(100);
@@ -242,12 +229,6 @@ ok(p.errs.length===0,'no JS errors in local run: '+p.errs.join(' | '));
 
 
 cur='14b salary & 300g bags';
-await go(p,'#home');ok(!(await txt(p,'#view')).includes('حدّد راتب'),'no salary reminder by default');ok(!(await txt(p,'#view')).includes('+ راتب'),'no salary in breakdown by default');
-await go(p,'#partners');eq(await p.inputValue('#pfm [name=sn]'),'','no salaried person by default');await p.fill('#pfm [name=sn]','لين');
-await p.fill('#pfm [name=sa]','100');await p.selectOption('#pfm [name=sc]','$');await p.click('#pfm button.pri');await p.waitForTimeout(100);
-eq((await S(p)).settings.salary.amt,100,'salary saved');
-await go(p,'#home');let hv=await txt(p,'#view');ok(!hv.includes('حدّد راتب'),'reminder cleared');
-ok(hv.includes('راتب لين 1,200,000'),'salary $100 = 1,200,000 in opex breakdown');ok(hv.includes('إيجار 3,000,000'),'rent 250$ = 3,000,000');
 await go(p,'#stock');await p.click('[data-edit=p22]');await p.check('#pform [name=bulk]');await p.fill('#pform [name=qty]','0');await p.fill('#pform [name=price]','50000');await p.selectOption('#pform [name=pc]','ل.س');
 ok((await txt(p,'#bagHint')).includes('5,000'),'hint shows price per 100g');await p.click('#pform button.pri');await p.waitForTimeout(100);
 eq((await S(p)).products.p22.bulk,true,'bulk saved');eq((await S(p)).products.p22.unit,'كغ','unit becomes kg');
@@ -381,15 +362,18 @@ await p.fill('#eform [name=amt]','7000');await p.selectOption('#eform [name=dr]'
 // drawer
 await go(p,'#drawer');const cash=Object.values((await S(p)).sales).filter(x=>x.pay==='كاش').reduce((a,x)=>a+x.total,0);
 const expct=cash+30000-5000;ok((await txt(p,'#view .total')).includes(expct.toLocaleString('en-US')),'expected = cash sales + debt payments − drawer expense ('+expct+')');
-await p.fill('#drform [name=open]','50000');await p.fill('#drform [name=cs]',String(expct+50000-2000));await p.waitForTimeout(50);
+await p.fill('#drform [name=cs]',String(expct-2000));await p.waitForTimeout(50);
 ok((await txt(p,'#drDiff')).includes('ناقص 2,000'),'live diff shows short 2,000');
-await p.fill('#drform [name=cs]',String(expct+50000-10000));await p.fill('#drform [name=cu]','1');await p.waitForTimeout(50);ok((await txt(p,'#drDiff')).includes('مضبوط'),'USD counted at rate');
-await p.fill('#drform [name=left]','40000');await p.click('#drform button.pri');await p.waitForTimeout(150);
-const cl=Object.values((await S(p)).closes)[0];eq(cl.diff,0,'close saved balanced');eq(cl.left,40000,'left for tomorrow');eq(cl.open,50000,'opening saved');
+await p.fill('#drform [name=cs]',String(expct-10000));await p.fill('#drform [name=cu]','1');await p.waitForTimeout(50);ok((await txt(p,'#drDiff')).includes('مضبوط'),'USD counted at rate');
+await p.click('#drform button.pri');await p.waitForTimeout(150);
+const cl=Object.values((await S(p)).closes)[0];eq(cl.diff,0,'close saved balanced');
 ok((await txt(p,'#view')).includes('مضبوط'),'history shows balanced');
-// simulate next day: opening = yesterday left
-await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('omd-v1'));const c=Object.values(d.closes)[0];c.day='2000-1-1';c.t=1;localStorage.setItem('omd-v1',JSON.stringify(d))});await p.reload();await p.waitForTimeout(200);
-await go(p,'#drawer');eq(await p.inputValue('#drform [name=open]'),'40000','next day opens with yesterday left');
+// named withdrawal
+await p.fill('#wform [name=amt]','4000');await p.click('#wform button.pri');await p.waitForTimeout(100);eq(Object.keys((await S(p)).draws||{}).length,0,'withdrawal needs a name');
+await p.selectOption('#wform [name=who]','زين');await p.click('#wform button.pri');await p.waitForTimeout(150);
+{const d=Object.values((await S(p)).draws);eq(d.length,1,'withdrawal saved');eq(d[0].who,'زين','by زين');ok((await txt(p,'h1')).includes((expct-4000).toLocaleString('en-US')),'drawer balance drops');ok((await txt(p,'#drMoves')).includes('زين'),'daily moves show who')}
+await go(p,'#partners');ok((await txt(p,'#view')).includes('زين معو'),'profits shows زين holds money');
+{const dd=Object.entries((await S(p)).draws)[0][0];await go(p,'#drawer');await p.click(`[data-deld="${dd}"]`);await yes(p);eq(Object.keys((await S(p)).draws).length,0,'withdrawal deleted')}
 // undo debt sale clears balance
 await go(p,'#sell');await go(p,'#customers');
 // prefs mobile overflow
@@ -563,7 +547,7 @@ await go(p,'#drawer');ok((await txt(p,'#weekRep')).includes('ما في مبيع�
 await go(p,'#sell');await p.click('.free summary');await p.fill('#xform [name=n]','كرة');await p.fill('#xform [name=p]','20000');await p.fill('#xform [name=c]','12000');await p.click('#xform button.pri');await p.waitForTimeout(100);
 await p.click('[data-inc^="x"]');await p.click('#checkout');await p.waitForTimeout(250);
 const pk=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-const d8=new Date();d8.setDate(d8.getDate()-8);await p.fill('#sday',pk(d8));await p.dispatchEvent('#sday','change');await p.waitForTimeout(100);
+const d8=new Date();d8.setDate(d8.getDate()-7);await p.fill('#sday',pk(d8));await p.dispatchEvent('#sday','change');await p.waitForTimeout(100);
 await p.click('.free summary');await p.fill('#xform [name=n]','قديم');await p.fill('#xform [name=p]','5000');await p.fill('#xform [name=c]','1000');await p.click('#xform button.pri');await p.waitForTimeout(100);await p.click('#checkout');await p.waitForTimeout(250);
 await go(p,'#drawer');let t=await txt(p,'#weekRep');ok(t.includes('40,000'),'sold 40,000');ok(t.includes('24,000'),'goods cost 24,000');ok(t.includes('16,000'),'profit 16,000');ok(t.includes('كرة'),'item listed');ok(!t.includes('قديم'),'older sale excluded');
 ok(t.includes('700,000'),'weekly rent share 3,000,000/30*7');
@@ -650,6 +634,20 @@ await p.click('#monthRep details[data-mo=exp] summary');await p.waitForTimeout(1
 await p.click('[data-mo-step="-1"]');await p.waitForTimeout(100);ok((await txt(p,'#monthRep')).includes('ما في مبيعات'),'previous month empty');
 await p.click('[data-mo-step="0"]');await p.waitForTimeout(100);ok((await txt(p,'#monthRep')).includes('60,000'),'back to this month');
 await p.click('#monthRep details[data-mo=months] summary');await p.waitForTimeout(100);ok((await p.$$('#monthRep tr[data-mo-set]')).length>=1,'months list');await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-2);s.sales.old={t:d.getTime()+36e5*10,items:[{id:'a',m:1,n:'صنف قديم',q:1,p:7000,c:3000}],total:7000,profit:4000,disc:0,pay:'كاش',r:10000};localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(400);await p.click('#monthRep details[data-mo=months] summary');await p.waitForTimeout(100);eq((await p.$$('#monthRep tr[data-mo-set]')).length,3,'3 months listed');await p.click('#monthRep tr[data-mo-set="-2"]');await p.waitForTimeout(150);const o=await txt(p,'#monthRep');ok(o.includes('7,000'),'old month opens');ok(o.includes('الشهر التالي'),'can go forward');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
+cur='41 profits split & carry-over drawer';
+{const p=await open({hash:'#home'});await p.waitForTimeout(1500);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1')||'{}');s.settings=s.settings||{};s.settings.rate=10000;s.settings.rent=300;
+ const t=Date.now()-6e4,y=t-6e4*5;
+ s.sales={a:{t:y,items:[{n:'x',q:1,p:100000,c:40000}],total:100000,profit:60000,pay:'كاش'},b:{t,items:[{n:'y',q:1,p:100000,c:40000}],total:100000,profit:60000,pay:'كاش'}};
+ s.expenses={e1:{t,cat:'أخرى',amt:10000,who:'محل',dr:true},e2:{t,cat:'ضيافة',amt:6000,who:'لين',dr:true}};
+ s.draws={d1:{t:y+6e4,who:'جولي',amt:50000,dr:true}};localStorage.setItem('omd-v1',JSON.stringify(s));location.reload()}).catch(()=>{});await p.waitForTimeout(400);
+await go(p,'#drawer');eq(await txt(p,'h1'),'💵 بالدرج هلق: 134,000 ل.س','100k+100k − 16k expenses − 50k withdrawal');
+await go(p,'#partners');const v=await txt(p,'#view');
+ok(v.includes('80,000'),'معن gets 80,000');ok(v.includes('120,000'),'gross 120,000');
+ok(v.includes('49,000'),'لين وعلي 49,000');ok(v.includes('55,000'),'زين وجولي 55,000');ok(v.includes('5,000 ل.س')&&v.includes('باقيلهم'),'remaining shown');
+ok(v.includes('1,500,000'),'rent half each (3,000,000/2)');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
 await b.close();
