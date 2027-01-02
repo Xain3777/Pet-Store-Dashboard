@@ -632,6 +632,26 @@ await p.fill('#lform [name=em]','zain@ohmydog.test');await p.fill('#lform [name=
 ok((await txt(p,'#whoP')).includes('زين'),'header shows زين from email');ok(!(await p.isVisible('#whoD')),'no picker when logged in');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
+cur='40 monthly report';
+{const p=await open({hash:'#count'});await p.waitForTimeout(1500);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1')||'{}');s.settings=s.settings||{};s.settings.rate=10000;s.settings.rent=300;
+ s.products={a:{n:'صنف أ',cat:'أكل',unit:'قطعة',qty:10,cost:1,price:20000,pc:'ل.س',cc:'$'}};
+ const d=new Date();d.setDate(1);d.setHours(10);const t=d.getTime();
+ s.sales={x1:{t,items:[{id:'a',m:1,n:'صنف أ',q:2,p:20000,c:10000}],total:40000,profit:20000,disc:0,pay:'كاش',by:'زين',r:10000},
+          x2:{t:t+864e5*0,items:[{id:'a',m:1,n:'صنف أ',q:1,p:20000,c:10000}],total:20000,profit:10000,disc:0,pay:'تحويل',by:'لين',r:10000}};
+ s.expenses={e1:{t,cat:'ضيافة',amt:5000,note:'قهوة',r:10000}};localStorage.setItem('omd-v1',JSON.stringify(s));location.reload()}).catch(()=>{});await p.waitForTimeout(300);
+await p.reload();await p.waitForTimeout(500);
+const r=await txt(p,'#monthRep');ok(r.includes('60,000'),'sold 60,000');ok(r.includes('30,000'),'goods cost 30,000 & profit');
+ok(r.includes('− 5,000'),'expenses');ok(r.includes('− 3,000,000'),'rent 300$');
+await p.click('#monthRep details[data-mo=items] summary');await p.waitForTimeout(100);ok((await txt(p,'#monthRep details[data-mo=items]')).includes('صنف أ'),'items detail opens');
+await p.evaluate(()=>window.dispatchEvent(new Event('hashchange')));await p.waitForTimeout(150);ok(await p.$eval('#monthRep details[data-mo=items]',d=>d.open),'stays open after refresh');
+await p.click('#monthRep details[data-mo=ppl] summary');await p.waitForTimeout(100);const pp=await txt(p,'#monthRep details[data-mo=ppl]');ok(pp.includes('زين')&&pp.includes('لين'),'by person');
+await p.click('#monthRep details[data-mo=exp] summary');await p.waitForTimeout(100);ok((await txt(p,'#monthRep details[data-mo=exp]')).includes('قهوة'),'expense detail');
+await p.click('[data-mo-step="-1"]');await p.waitForTimeout(100);ok((await txt(p,'#monthRep')).includes('ما في مبيعات'),'previous month empty');
+await p.click('[data-mo-step="0"]');await p.waitForTimeout(100);ok((await txt(p,'#monthRep')).includes('60,000'),'back to this month');
+await p.click('#monthRep details[data-mo=months] summary');await p.waitForTimeout(100);ok((await p.$$('#monthRep tr[data-mo-set]')).length>=1,'months list');await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('omd-v1'));const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-2);s.sales.old={t:d.getTime()+36e5*10,items:[{id:'a',m:1,n:'صنف قديم',q:1,p:7000,c:3000}],total:7000,profit:4000,disc:0,pay:'كاش',r:10000};localStorage.setItem('omd-v1',JSON.stringify(s))});await p.reload();await p.waitForTimeout(400);await p.click('#monthRep details[data-mo=months] summary');await p.waitForTimeout(100);eq((await p.$$('#monthRep tr[data-mo-set]')).length,3,'3 months listed');await p.click('#monthRep tr[data-mo-set="-2"]');await p.waitForTimeout(150);const o=await txt(p,'#monthRep');ok(o.includes('7,000'),'old month opens');ok(o.includes('الشهر التالي'),'can go forward');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});
