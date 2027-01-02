@@ -180,15 +180,15 @@ await p.click('[data-show="ل.س"]');
 
 cur='9 expenses';
 await go(p,'#expenses');
-await p.selectOption('#eform [name=cat]','كهرباء وماء');await p.fill('#eform [name=amt]','120000');await p.fill('#eform [name=note]','فاتورة');await p.click('#eform button.pri');await p.waitForTimeout(100);
-await p.selectOption('#eform [name=cat]','صيانة');await p.fill('#eform [name=amt]','5');await p.selectOption('#eform [name=ac]','$');await p.click('#eform button.pri');await p.waitForTimeout(100);
-st=await S(p);let ex=Object.values(st.expenses);eq(ex.length,2,'2 expenses');ok(ex.some(e=>e.amt===60000&&e.cat==='صيانة'),'$5 stored as 60,000');
+await p.selectOption('#eform [name=cat]','فواتير');await p.fill('#eform [name=amt]','120000');await p.fill('#eform [name=note]','فاتورة');await p.click('#eform button.pri');await p.waitForTimeout(100);
+await p.selectOption('#eform [name=cat]','مصروف محل');await p.fill('#eform [name=amt]','5');await p.selectOption('#eform [name=ac]','$');await p.click('#eform button.pri');await p.waitForTimeout(100);
+st=await S(p);let ex=Object.values(st.expenses);eq(ex.length,2,'2 expenses');ok(ex.some(e=>e.amt===60000&&e.cat==='مصروف محل'),'$5 stored as 60,000');
 ok((await txt(p,'h1')).includes('180,000'),'month total 180,000');eq(await p.$$eval('#view .two .card:first-child .row',r=>r.length),2,'category breakdown');
 await p.fill('#eform [name=amt]','-5');await p.click('#eform button.pri');await p.waitForTimeout(80);eq(Object.keys((await S(p)).expenses).length,2,'negative amount rejected');
 const eid=Object.entries(st.expenses).find(([,v])=>v.amt===60000)[0];
 await p.click(`[data-delx="${eid}"]`);await no(p);eq(Object.keys((await S(p)).expenses).length,2,'delete cancel');
 await p.click(`[data-delx="${eid}"]`);await yes(p);eq(Object.keys((await S(p)).expenses).length,1,'expense deleted');
-await p.fill('#eform [name=amt]','5');await p.selectOption('#eform [name=ac]','$');await p.click('#eform button.pri');await p.waitForTimeout(100);
+await p.selectOption('#eform [name=cat]','مصروف محل');await p.fill('#eform [name=amt]','5');await p.selectOption('#eform [name=ac]','$');await p.click('#eform button.pri');await p.waitForTimeout(100);
 const d0=new Date();d0.setDate(1);d0.setMonth(d0.getMonth()-1);const pm=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0');
 await p.fill('#month',pm);await p.waitForTimeout(100);ok((await txt(p,'#view')).includes('لا مصاريف لهذا الشهر'),'previous month empty');
 const d1=new Date(),cm=d1.getFullYear()+'-'+String(d1.getMonth()+1).padStart(2,'0');await p.fill('#month',cm);await p.waitForTimeout(80);
@@ -649,7 +649,7 @@ await go(p,'#partners');const v=await txt(p,'#view');
 ok(v.includes('80,000'),'معن gets 80,000');ok(v.includes('120,000'),'gross 120,000');
 ok(v.includes('49,000'),'لين وعلي 49,000');ok(v.includes('55,000'),'زين وجولي 55,000');ok(v.includes('5,000 ل.س')&&v.includes('باقيلهم'),'remaining shown');
 ok(v.includes('1,500,000'),'rent half each (3,000,000/2)');
-await go(p,'#drawer');await p.click('#wform details summary');await p.selectOption('#zWho','علي');await p.click('#drZero');await yes(p);await p.waitForTimeout(200);eq(await txt(p,'h1'),'💵 بالدرج هلق: 0 ل.س','drawer zeroed');
+await go(p,'#drawer');await p.click('#wform details summary');await p.selectOption('#zWho','علي');await p.click('#drZero');await yes(p);await p.waitForTimeout(800);eq(await txt(p,'h1'),'💵 بالدرج هلق: 0 ل.س','drawer zeroed');
 {const d=Object.values((await S(p)).draws).find(x=>x.note==='تصفير الدرج');eq(d&&d.who,'علي','reset logged as withdrawal by علي');near(d&&d.amt,134000,'amount = old balance')}
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
@@ -661,6 +661,23 @@ await p.reload();await p.waitForTimeout(400);ok(!(await p.$eval('[data-fold=exlo
 await go(p,'#drawer');ok(await p.$eval('[data-fold=week]',e=>e.classList.contains('shut')),'drawer week report folded');ok(await p.isVisible('#wform'),'withdraw form visible');
 ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 
+cur='43 expense categories';
+{const p=await open({hash:'#expenses'});await p.waitForTimeout(400);
+eq((await p.$$eval('#eform [name=cat] option',o=>o.map(x=>x.value))).join(','),'إيجار,مصروف محل,مصروف شخصي,مستلزمات المحل,فواتير','five categories, rent first');
+await p.selectOption('#eform [name=who]','لين');eq(await p.inputValue('#eform [name=cat]'),'مصروف شخصي','picking a person sets personal');
+await p.selectOption('#eform [name=cat]','فواتير');eq(await p.inputValue('#eform [name=who]'),'محل','non-personal category sets shop');
+await p.selectOption('#eform [name=cat]','مصروف شخصي');await p.fill('#eform [name=amt]','1000');await p.click('#eform button.pri');await p.waitForTimeout(100);eq(Object.keys((await S(p)).expenses||{}).length,0,'personal needs a person');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
+
+cur='44 backdated time and stuck date';
+{const p=await open({hash:'#sell'});await p.waitForTimeout(600);
+const y=await p.evaluate(()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
+await p.fill('#sday',y);await p.dispatchEvent('#sday','change');await p.waitForTimeout(150);
+await p.click('.free summary');await p.fill('#xform [name=n]','شي');await p.fill('#xform [name=p]','5000');await p.click('#xform button.pri');await p.waitForTimeout(100);await p.click('#checkout');await p.waitForTimeout(300);
+{const s=Object.values((await S(p)).sales)[0],h=new Date(s.t),n=new Date();eq(h.getHours(),n.getHours(),'backdated sale keeps the real hour');eq(h.getDate(),new Date(Date.now()-864e5).getDate(),'on yesterday')}
+const td=await p.evaluate(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
+await p.fill('#sday',td);await p.dispatchEvent('#sday','change');await p.waitForTimeout(150);ok(!(await txt(p,'#view')).includes('تسجيل بتاريخ سابق'),'picking today clears the past date');
+ok(!p.errs.length,'no errors '+p.errs.join('|'));await p.context().close()}
 await b.close();
 const pass=results.filter(r=>r.ok).length,fail=results.length-pass;
 const by={};results.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][r.ok?0:1]++});

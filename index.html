@@ -185,7 +185,7 @@ dialog::backdrop{background:#0008}dialog form{padding:20px}dialog .end{display:f
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS=['دراي','أكل','مكافآت','عناية','رمل وفضلات','أدوات','إكسسوارات','خدمات','أخرى'];
-const ECATS=['إيجار','كهرباء وماء','رواتب','مولّدة ومحروقات','نقل وتوصيل','صيانة','تسويق','ضيافة','مستلزمات المحل','أخرى'];
+const ECATS=['إيجار','مصروف محل','مصروف شخصي','مستلزمات المحل','فواتير'];
 const SEED={"p01":{"n":"عطر","pc":"$","cat":"عناية","min":2,"qty":5,"cost":0.75,"unit":"عبوة","price":1.5},"p02":{"n":"بودرة","pc":"$","cat":"عناية","min":2,"qty":5,"cost":0.75,"unit":"عبوة","price":1.5},"p03":{"n":"شامبو","pc":"$","cat":"عناية","min":2,"qty":5,"cost":0.75,"unit":"عبوة","price":1.5},"p04":{"n":"شنتة قطط","pc":"$","cat":"إكسسوارات","min":1,"qty":2,"cost":10,"unit":"قطعة","price":20},"p05":{"n":"ليتر بوكس صغير","pc":"$","cat":"رمل وفضلات","min":2,"qty":5,"cost":3.25,"unit":"قطعة","price":6.5},"p06":{"n":"مجرود فضلات","pc":"$","cat":"رمل وفضلات","min":10,"qty":30,"cost":0.2,"unit":"قطعة","price":0.4},"p07":{"n":"بوكس صغير","pc":"$","cat":"إكسسوارات","min":2,"qty":5,"cost":3,"unit":"قطعة","price":6},"p08":{"n":"بوكس وسط","pc":"$","cat":"إكسسوارات","min":2,"qty":5,"cost":3.5,"unit":"قطعة","price":7},"p09":{"n":"بوكس كبير","pc":"$","cat":"إكسسوارات","min":1,"qty":2,"cost":5,"unit":"قطعة","price":10},"p10":{"n":"شوربة بيست (ظرف)","pc":"$","pp":0,"cat":"مكافآت","min":3,"per":24,"qty":8,"cost":10,"unit":"علبة","price":20},"p11":{"n":"عصارة لي باو مكافأة","pc":"$","pp":0,"cat":"مكافآت","min":2,"per":12,"qty":6,"cost":8.5,"unit":"علبة","price":17},"p12":{"n":"مكافأة سائلة","pc":"$","cat":"مكافآت","min":2,"qty":4,"cost":9,"unit":"قطعة","price":18},"p13":{"n":"كرانشي بيسترو","pc":"$","pp":0,"cat":"مكافآت","min":1,"per":12,"qty":2,"cost":9,"unit":"علبة","price":18},"p14":{"n":"مكافأة ميمي","pc":"$","cat":"مكافآت","min":10,"qty":50,"cost":0.35,"unit":"قطعة","price":0.7},"p15":{"n":"حب نفس","pc":"$","cat":"أخرى","min":15,"qty":100,"cost":0.37,"unit":"قطعة","price":0.74},"p16":{"n":"هوت دوغ","pc":"$","pp":0,"cat":"مكافآت","min":2,"per":30,"qty":5,"cost":2.5,"unit":"كيس","price":5},"p17":{"n":"مقص أظافر صغير","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":0.9,"unit":"قطعة","price":1.8},"p18":{"n":"مقص أظافر وسط","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":1,"unit":"قطعة","price":2},"p19":{"n":"مقص مع مبرد","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":1.1,"unit":"قطعة","price":2.2},"p20":{"n":"مشط فك عقد مع مقص ومبرد","pc":"$","cat":"أدوات","min":2,"qty":5,"cost":2.5,"unit":"قطعة","price":5},"p21":{"n":"عضم تريت أبيض","pc":"$","cat":"مكافآت","min":15,"qty":180,"cost":0.122222,"unit":"قطعة","price":0.244444},"p22":{"n":"دراي انجوي","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.7333,"p200":15000,"unit":"كغ","price":3.4666},"p23":{"n":"دراي ترند لاين","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2.0667,"unit":"كغ","price":4.1334},"p24":{"n":"دراي برو تشويس سمك","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2.6667,"unit":"كغ","price":5.3334},"p25":{"n":"دراي ريفلكس تشكن","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2.4,"unit":"كغ","price":4.8},"p26":{"n":"دراي بيست موف","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":2,"unit":"كغ","price":4},"p27":{"n":"دراي كاتس قلوب","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.6667,"unit":"كغ","price":3.3334},"p28":{"n":"دراي كاتس سمك","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.6667,"unit":"كغ","price":3.3334},"p29":{"n":"دراي كاتس ملون","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.6667,"unit":"كغ","price":3.3334},"p30":{"n":"دراي كاتس حبة مفتوحة","pc":"$","cat":"دراي","min":3,"qty":15,"bulk":true,"cost":1.8667,"unit":"كغ","price":3.7334},"s01":{"n":"حمّام - صغير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":60000},"s02":{"n":"حلاقة - صغير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":60000},"s03":{"n":"تجميل كامل - صغير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":120000},"s04":{"n":"حمّام - كبير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":100000},"s05":{"n":"حلاقة - كبير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":100000},"s06":{"n":"تجميل كامل - كبير","pc":"ل.س","cat":"خدمات","min":0,"qty":0,"svc":true,"cost":0,"unit":"خدمة","price":200000}};
 const S={products:{},sales:{},expenses:{},counts:{},draws:{},todo:{},customers:{},payments:{},closes:{},costs:{},settings:{cur:'ل.س',shop:'OH MY DOG',rate:0,rent:300,tap:[30,15,5,50],salary:{n:'',amt:0,cur:'$'},partners:[{n:'لين وعلي',pct:50,cap:0},{n:'زين وجولي',pct:50,cap:0}]}};
 let custSel='',cq='',cOnly=false,cView='',editC=null,cFromSell=false,stCat='الكل',sv='list';try{sv=localStorage.getItem('omd-sv')||'list'}catch(e){}
@@ -209,7 +209,7 @@ const sp=p=>PC(p)===base()?(+p.price||0):nice(bp(p));
 const bagP=(p,g)=>+p['p'+g]>0?+p['p'+g]:nice(bp(p)*g/1000);
 const pLbl=p=>p.cat==='أكل'?'علبة':'قطعة',split=(p,q)=>{const per=+p.per,tot=Math.round(q*per);return[Math.floor(tot/per),tot%per]},boxTxt=(p,q)=>{const[b,c]=split(p,q);return `${b} ${p.unit||''}${c?` + ${c} ${pLbl(p)}`:''} (${Math.round(q*p.per)} ${pLbl(p)})`};
 const soldU=id=>sum(Object.values(S.sales),x=>sum((x.items||[]).filter(l=>l.id===id&&!l.free),l=>(+l.q||0)*(l.m??1)));
-const BUILD='2027-01-03e';
+const BUILD='2027-01-04b';
 const ck=k=>{const[id,v]=String(k).split('|'),p=S.products[id]||{},pc=v==='p',sb=v==='s'&&p.sub,g=pc||v==='s'?0:+v||0;return{id,g,pc,sb:!!sb,m:sb?(+p.sub.q||1)/(+p.per||1):pc?1/(+p.per||1):g?g/1000:1}};
 const pieceP=p=>+p.pp>0?+p.pp:nice(bp(p)/(+p.per||1));
 const mult=g=>g?g/1000:1;
@@ -229,7 +229,7 @@ const mtxt=(n,r)=>{const v=conv(n,show,r);return v===null?fmt(n,base()):fmt(v,sh
 const money=(n,alt=true,r)=>{const v=conv(n,show,r),o=conv(n,other(show),r);if(v===null)return `<span class="num">${fmt(n,base())}</span>`;return `<span class="num">${fmt(v,show)}${alt&&o!==null?`<span class="alt">${fmt(o,other(show))}</span>`:''}</span>`};
 const toBase=(n,c)=>{n=+n||0;if(c===base())return n;if(!rate())return NaN;return c==='$'?n*rate():n/rate()};
 const curSel=(name)=>`<select name="${name}" aria-label="العملة" style="width:auto;flex:none">${['ل.س','$'].map(c=>`<option ${c===base()?'selected':''}>${c}</option>`).join('')}</select>`;
-const dayT=(v,now)=>{const[y,m,d]=String(v).split('-').map(Number);if(v===tdk()&&now!==false)return Date.now();const n=new Date();return new Date(y,m-1,d,12,n.getMinutes(),n.getSeconds()).getTime()};
+const dayT=(v,now)=>{const[y,m,d]=String(v).split('-').map(Number);if(!v||(v>=tdk()&&now!==false))return Date.now();const n=new Date();return new Date(y,m-1,d,n.getHours(),n.getMinutes(),n.getSeconds()).getTime()};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const mk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -242,7 +242,7 @@ month=mk(Date.now());
 /* data layer: shared db when available, otherwise this device */
 const saveLocal=()=>{try{localStorage.setItem('omd-v1',JSON.stringify(S))}catch(e){}};
 const loadLocal=()=>{try{const d=JSON.parse(localStorage.getItem('omd-v1')||'null');if(d)for(const k in S)if(d[k])S[k]=k==='settings'?{...S.settings,...d[k]}:d[k]}catch(e){}};
-const WHO_COLS=['sales','expenses','draws','payments','closes','counts'],TEAM=()=>{const u=S.settings.users;return Array.isArray(u)&&u.length?u:['زين','جولي','لين','علي']},EMAILS={'zain@ohmydog.test':'زين','jolie@ohmydog.test':'جولي','leen@ohmydog.test':'لين','ali@ohmydog.test':'علي','shop@ohmydog.test':'المحل'},emailName=e=>{e=String(e||'').toLowerCase();const m={...EMAILS,...(S.settings.emails||{})};return m[e]||e.split('@')[0]},who=()=>{if(sbUser)return emailName(sbUser);try{return localStorage.getItem('omd-who')||''}catch(e){return''}};
+const WHO_COLS=['sales','expenses','draws','payments','closes','counts'],TEAM=()=>{const u=S.settings.users;return Array.isArray(u)&&u.length?u:['زين','جولي','لين','علي']},EMAILS={'zain@ohmydog.test':'زين','zein@ohmydog.test':'زين','joli@ohmydog.test':'جولي','julie@ohmydog.test':'جولي','jolie@ohmydog.test':'جولي','leen@ohmydog.test':'لين','ali@ohmydog.test':'علي','shop@ohmydog.test':'المحل'},emailName=e=>{e=String(e||'').toLowerCase();const m={...EMAILS,...(S.settings.emails||{})};return m[e]||e.split('@')[0]},who=()=>{if(sbUser)return emailName(sbUser);try{return localStorage.getItem('omd-who')||''}catch(e){return''}};
 const GROUPS=()=>{const g=S.settings.groups;return Array.isArray(g)&&g.length===2?g:[{n:'لين وعلي',m:['لين','علي']},{n:'زين وجولي',m:['زين','جولي']}]},PEOPLE=()=>GROUPS().flatMap(g=>g.m),XTRA=['customers','goals','costs','todo','prefs'];
 const drWho=d=>d.who||((S.settings.partners||[])[d.p]||{}).n||'';
 function askWho(){$('#whoL').innerHTML=TEAM().map(n=>`<button value="${esc(n)}" class="${n===who()?'pri':''}">👤 ${esc(n)}</button>`).join('');const d=$('#whoD');d.onclose=()=>{if(d.returnValue&&TEAM().includes(d.returnValue)){try{localStorage.setItem('omd-who',d.returnValue)}catch(e){}render();toast('أهلاً '+d.returnValue)}};d.returnValue='';d.showModal()}
@@ -261,7 +261,7 @@ const TAPN=['التشغيل (إيجار ومصاريف)','ضرائب ورسوم'
 const tap=()=>{const t=S.settings.tap;return Array.isArray(t)&&t.length===4?t.map(Number):[30,15,5,50]};
 function alloc(m){
   const sp=tap(),ss=Object.values(S.sales).filter(x=>mk(x.t)===m),rev=sum(ss,x=>x.total),cogs=rev-sum(ss,x=>x.profit),real=rev-cogs;
-  const exp=sum(Object.values(S.expenses).filter(e=>mk(e.t)===m),e=>e.amt),fix=fixedM(),lost=shrink(m),opex=exp+fix+lost;
+  const exp=sum(Object.values(S.expenses).filter(e=>mk(e.t)===m&&e.cat!=='إيجار'),e=>e.amt),fix=fixedM(),lost=shrink(m),opex=exp+fix+lost;
   const ops=real*sp[0]/100,tax=real*sp[1]/100,prof=real*sp[2]/100,own=real*sp[3]/100,left=ops-opex,gap=Math.min(0,left);
   return{rev,cogs,real,exp,fix,lost,opex,ops,tax,prof,own,surplus:Math.max(0,left),reserve:prof+Math.max(0,left),pool:own+gap,gap:-gap,sp,net:real-opex}}
 function months(){const ts=[...Object.values(S.sales),...Object.values(S.expenses)].map(x=>x.t);if(!ts.length)return[mk(Date.now())];
@@ -479,7 +479,7 @@ function monthReport(){
   const ss=Object.values(S.sales).filter(x=>x.t>=t0&&x.t<t1).sort((x,y)=>x.t-y.t),rev=sum(ss,x=>x.total),prof=sum(ss,x=>x.profit||0),cogs=rev-prof,dsc=sum(ss,x=>x.disc||0);
   const by={};ss.forEach(x=>{const f=x.total&&x.disc?x.total/(x.total+x.disc):1;(x.items||[]).forEach(l=>{const o=by[l.n]||(by[l.n]={q:0,v:0,c:0,k:0});const q=+l.q||0;o.q+=q;o.v+=q*(+l.p||0)*f;o.c+=q*(+l.c||0);o.k++})});
   const items=Object.entries(by).sort((x,y)=>y[1].v-x[1].v);
-  const ex=Object.values(S.expenses).filter(e=>e.t>=t0&&e.t<t1).sort((x,y)=>x.t-y.t),exp=sum(ex,e=>e.amt);
+  const ex=Object.values(S.expenses).filter(e=>e.t>=t0&&e.t<t1).sort((x,y)=>x.t-y.t),exp=sum(ex.filter(e=>e.cat!=='إيجار'),e=>e.amt);
   const exC={};ex.forEach(e=>{exC[e.cat||'أخرى']=(exC[e.cat||'أخرى']||0)+(+e.amt||0)});
   const rent=rentM(),sal=typeof salM==='function'?salM():0,net=prof-exp-rent-sal;
   const days={};ss.forEach(x=>{const k=dk(x.t),o=days[k]||(days[k]={t:x.t,n:0,v:0,p:0});o.n++;o.v+=+x.total||0;o.p+=+x.profit||0});const dl=Object.values(days);
@@ -520,7 +520,7 @@ function weekReport(){
   const ss=Object.values(S.sales).filter(x=>x.t>=t0&&x.t<t1),rev=sum(ss,x=>x.total),prof=sum(ss,x=>x.profit||0),cogs=rev-prof;
   const by={};ss.forEach(x=>{const f=x.total&&x.disc?x.total/(x.total+x.disc):1;(x.items||[]).forEach(l=>{const o=by[l.n]||(by[l.n]={q:0,v:0,c:0});const q=+l.q||0;o.q+=q;o.v+=q*(+l.p||0)*f;o.c+=q*(+l.c||0)})});
   const items=Object.entries(by).sort((x,y)=>y[1].v-x[1].v);
-  const exp=sum(Object.values(S.expenses).filter(e=>e.t>=t0&&e.t<t1),e=>e.amt),rentW=rentM()/30*7,net=prof-exp-rentW;
+  const exp=sum(Object.values(S.expenses).filter(e=>e.t>=t0&&e.t<t1&&e.cat!=='إيجار'),e=>e.amt),rentW=rentM()/30*7,net=prof-exp-rentW;
   return `<div class="card" data-fold="week" id="weekRep" style="margin-top:14px"><h2>🗓️ جرد الأسبوع: ${esc(fd(a))} – ${esc(fd(last))}</h2>
   <div class="tools" style="margin:0 0 10px"><button data-wk="-1">→ الأسبوع السابق</button>${wk<0?'<button data-wk="1">الأسبوع التالي ←</button><button data-wk="0">هذا الأسبوع</button>':''}</div>
   ${ss.length?`<div class="kpis3">
@@ -855,12 +855,12 @@ V.addEventListener('input',e=>{const t=e.target;if(t.form&&t.form.id==='drform')
   else if(t.dataset.cntb||t.dataset.cntp){const id=t.dataset.cntb||t.dataset.cntp,p=S.products[id],tr=t.closest('tr'),bv=tr.querySelector('[data-cntb]').value,pv=tr.querySelector('[data-cntp]').value;if(bv===''&&pv==='')delete draft[id];else draft[id]=String(Math.round(((+bv||0)+(+pv||0)/(+p.per||1))*1e6)/1e6);tr.querySelector('[data-d]').innerHTML=dCell(p,draft[id]);tr.querySelector('[data-v]').innerHTML=vCell(p,draft[id]);$('#cntSum').innerHTML=cntSum();$('#saveCnt').disabled=!Object.keys(draft).length}
   else if(t.dataset.cnt){const id=t.dataset.cnt,p=S.products[id];if(t.value==='')delete draft[id];else draft[id]=t.value;const tr=t.closest('tr');tr.querySelector('[data-d]').innerHTML=dCell(p,draft[id]);tr.querySelector('[data-v]').innerHTML=vCell(p,draft[id]);$('#cntSum').innerHTML=cntSum();$('#saveCnt').disabled=!Object.keys(draft).length}
 });
-V.addEventListener('change',e=>{const t=e.target;
+V.addEventListener('change',e=>{const t=e.target;if(t.form&&t.form.id==='eform'){const f=t.form;if(t.name==='who'&&t.value!=='محل')f.cat.value='مصروف شخصي';if(t.name==='cat'&&t.value!=='مصروف شخصي')f.who.value='محل';if(t.name==='cat'&&t.value==='مصروف شخصي'&&f.who.value==='محل')f.who.focus()}
   if(t.dataset.price){cart[t.dataset.price].p=+t.value||0;render()}
   else if(t.id==='cust'){custSel=t.value}
   else if(t.id==='cq'){cq=t.value;render()}
   else if(t.id==='disc'){disc=Math.max(0,+t.value||0);render()}
-  else if(t.id==='sday'){sday=t.value&&t.value<=tdk()?t.value:'';render()}
+  else if(t.id==='sday'){sday=t.value&&t.value<tdk()?t.value:'';render()}
   else if(t.id==='dday'){dday=t.value&&t.value<=tdk()?t.value:'';render()}
   else if(t.id==='month'){month=t.value||mk(Date.now());render()}
 });
@@ -873,7 +873,7 @@ V.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='kform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');const n=f.n.value.trim();if(!n||!(amt>0))return;put('costs','k'+uid(),{n,amt,kind:f.kind.value,note:f.note.value.trim(),t:Date.now(),r:rate()});toast('تمت الإضافة')}
   if(f.id==='xform'){const n=f.n.value.trim(),pv=+f.p.value;if(!n||!(pv>0))return;cart['x'+uid()]={free:1,n,q:1,p:pv,c:f.c.value===''?0:Math.max(0,+f.c.value||0)};toast('أُضيف للفاتورة: '+n);render();return}
   if(f.id==='tform'){const amt=f.amt.value===''?0:toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');const n=f.n.value.trim();if(!n)return;put('todo','t'+uid(),{n,g:f.g.value,amt,done:false,t:Date.now()});toast('أُضيف البند')}
-  if(f.id==='eform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;const[y,m,d]=f.d.value.split('-').map(Number),now=new Date(),t=new Date(y,m-1,d,now.getHours(),now.getMinutes()).getTime();put('expenses','e'+uid(),{t,cat:f.cat.value,amt,note:f.note.value.trim(),r:rate(),dr:f.dr.value==='1',who:f.who?f.who.value:'محل'});toast('تمت إضافة المصروف')}
+  if(f.id==='eform'){if(f.cat.value==='مصروف شخصي'&&f.who.value==='محل')return toast('اختار لمين المصروف الشخصي');const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;const[y,m,d]=f.d.value.split('-').map(Number),now=new Date(),t=new Date(y,m-1,d,now.getHours(),now.getMinutes()).getTime();put('expenses','e'+uid(),{t,cat:f.cat.value,amt,note:f.note.value.trim(),r:rate(),dr:f.dr.value==='1',who:f.who?f.who.value:'محل'});toast('تمت إضافة المصروف')}
   if(f.id==='sform'){const r=+f.rate.value||0;saveSettings({shop:f.shop.value.trim()||'OH MY DOG',cur:f.cur.value,rent:+f.rent.value||0,mk:f.mk.value===''?100:+f.mk.value,...(r&&r!==rate()?{rate:r,rates:{...(S.settings.rates||{}),[tdk()]:r}}:{})});toast('تم الحفظ')}
   if(f.id==='wform'){if(!f.who.value)return toast('اختار مين سحب');const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;put('draws','d'+uid(),{t:dayT(f.d.value),who:f.who.value,amt,note:f.note.value.trim(),r:rate(),dr:true});toast('تم تسجيل سحب '+f.who.value);return}
   if(f.id==='dform'){const amt=toBase(f.amt.value,f.ac.value);if(isNaN(amt))return toast('أدخل سعر الصرف أولاً');if(!(amt>0))return;const[y,m,d]=f.d.value.split('-').map(Number);put('draws','d'+uid(),{t:new Date(y,m-1,d,12).getTime(),p:+f.p.value,amt,note:f.note.value.trim(),r:rate(),dr:f.dr.value==='1'});toast('تم تسجيل السحب')}
